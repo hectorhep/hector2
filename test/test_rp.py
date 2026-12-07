@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/env python3
 
 import pyhector
 from sys import argv
@@ -12,15 +12,15 @@ def main(argv):
     parser = pyhector.Twissparser(argv[0], 'IP5', 250.)
     print('Twiss file generated on:', parser.header['production_date'])
     #parser.beamline.offsetElementsAfter(120., pyhector.TwoVector(-0.097, 0.))
-    prop = pyhector.Propagator(parser.beamline)
+    prop = pyhector.Propagator(parser.beamline)  # the Twiss beamline is already sequenced
     #print(parser.beamline.elements)
-    rps = parser.beamline.find('XRPH\.')
+    rps = parser.beamline.find(r'XRPH\.')
     #print([rp.name for rp in rps])
     max_s = max([rp.s+rp.length for rp in rps])*1.01
-    hm_pot = {}
+    hm_pot = {}  # by RP name
     stopping_elements = {}
     for rp in rps:
-        hm_pot[rp] = TH2D('hm_pot_'+rp.name, rp.name+';x (mm);y (mm)', 200, -25., 25., 200, -25., 25. )
+        hm_pot[rp.name] = TH2D('hm_pot_'+rp.name, rp.name+';x (mm);y (mm)', 200, -25., 25., 200, -25., 25. )
 
     gun = pyhector.GaussianParticleGun(parser.context.reference)
     gun.smearX(0., 10.e-6) # vertex size
@@ -28,39 +28,38 @@ def main(argv):
     gun.smearTx(191.546e-6, 20.e-6) # crossing angle / beam divergence
     gun.smearTy(0., 20.e-6)
 
-    xi_values = [0.05]
+    xi_values = [0.05]  # the momentum loss is drawn from a fixed spectrum, set for each value below
 
     hm_vertex = TH2D('hm_vertex', ';x (mm);y (mm)', 200, -1.e-1, 1.e-1, 200, -1.e-1, 1.e-1)
     h_tx = TH1D('h_tx', ';#theta_{x} (mrad);Events', 250, -1., 1. )
     for i in range(num_particles):
-        if i%(num_particles/10) == 0:
+        if i % max(num_particles // 10, 1) == 0:
             print('particle', i, '/', num_particles, 'generated')
-        p = gun.shoot()
-        initial_state = p.positions[0]
-        hm_vertex.Fill(initial_state.x*1.e3, initial_state.y*1.e3)
-        h_tx.Fill(initial_state.Tx*1.e3)
         for xi in xi_values:
-            p.xi = xi
+            gun.setXiSpectrum(pyhector.Fixed(xi))
+            p = gun.shoot()
+            initial_state = p.firstStateVector
+            hm_vertex.Fill(initial_state.x*1.e3, initial_state.y*1.e3)
+            h_tx.Fill(initial_state.Tx*1.e3)
             try:
                 prop.propagate(p, max_s)
-            except pyhector.ParticleStoppedException, e:
+            except pyhector.ParticleStoppedException as e:
                 elem = e.stoppingElement.name+' '+str(e.stoppingElement.type)
                 #print(e.stoppingElement.s)
-                if elem not in stopping_elements.keys(): stopping_elements[elem] = 1
-                else: stopping_elements[elem] += 1
+                stopping_elements[elem] = stopping_elements.get(elem, 0) + 1
                 continue
             for rp in rps:
                 sv = p.stateVectorAt(rp.s)
-                hm_pot[rp].Fill(sv.x*1.e3, sv.y*1.e3)
+                hm_pot[rp.name].Fill(sv.x*1.e3, sv.y*1.e3)
 
-    for elem, num_stop in sorted(stopping_elements.iteritems(), key=lambda(k,v): (v,k), reverse=True):
+    for elem, num_stop in sorted(stopping_elements.items(), key=lambda kv: (kv[1], kv[0]), reverse=True):
         print('%.2f%% of particles stopped in %s' % (100.*num_stop/num_particles, elem))
 
     f = TFile('output.root', 'recreate')
     hm_vertex.Write()
     h_tx.Write()
     for rp in rps:
-        hm_pot[rp].Write()
+        hm_pot[rp.name].Write()
     f.Write()
 
 if __name__ == '__main__':

@@ -30,7 +30,6 @@ set(INSTALL_BIN_DIR bin CACHE PATH "Installation directory for executables")
 set(INSTALL_INCLUDE_DIR include CACHE PATH
   "Installation directory for header files")
 
-option(BUILD_PYTHON "Build the Python bindings" OFF)
 option(BUILD_TESTS "Build the tests" ON)
 
 #----- include external dependencies, prepare the environment
@@ -45,7 +44,6 @@ set(HECTOR_TEST_DIR ${PROJECT_SOURCE_DIR}/test)
 set(HECTOR_DEPENDENCIES Eigen3::Eigen ${CMAKE_DL_LIBS})
 set(HECTOR_INC_DEPENDENCIES)
 
-set(PYHECTOR_SOURCE_DIR ${PROJECT_SOURCE_DIR}/python)
 
 #----- build all the intermediate objects
 
@@ -100,22 +98,6 @@ add_subdirectory(test)
 #----- add-ons
 
 add_subdirectory(HectorAddOns)
-
-#----- python wrapper
-
-if(BUILD_PYTHON AND Boost_FOUND)
-  python_add_module(pyhector ${PYHECTOR_SOURCE_DIR}/PythonWrapper.cc ${PYHECTOR_SOURCE_DIR}/__init__.py)
-  target_link_libraries(pyhector Hector2 ${HECTOR_DEPENDENCIES} ${Boost_LIBRARIES})
-  target_include_directories(pyhector INTERFACE ${Boost_INCLUDE_DIRS} ${PYTHON_INCLUDE_DIRS})
-  #execute_process(
-  #  COMMAND python27 -c "from distutils.sysconfig import get_python_lib; print(get_python_lib())"
-  #  OUTPUT_VARIABLE PYTHON_SITE_PACKAGES OUTPUT_STRIP_TRAILING_WHITESPACE)
-  #if(PYTHON_SITE_PACKAGES)
-  #  message(STATUS "Python site packages directory in ${PYTHON_SITE_PACKAGES}")
-  #  configure_file(${HECTOR_SOURCE_DIR}/__init__.py ${CMAKE_CURRENT_BINARY_DIR}/src/__init__.py COPYONLY)
-  #  install(TARGETS pyhector ${CMAKE_CURRENT_BINARY_DIR}/src/__init__.py DESTINATION ${PYTHON_SITE_PACKAGES}/hector)
-  #endif()
-endif()
 
 #----- copy the data files
 

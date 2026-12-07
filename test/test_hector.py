@@ -12,12 +12,13 @@ parser = hector.Twissparser('data/twiss/twiss_2016-prels2_ir5b1_6p5tev.tfs', 'IP
 #print([(e.name, e.type) for e in parser.beamline.elements])
 #for elem in parser.beamline().elements():
 #    print(elem.s, elem.name)
-coll = parser.beamline.getElement('TANC.4R5')
+coll = parser.beamline.get('TANC.4R5')
 ctx = parser.context
 print(coll, coll.aperture.position, coll.matrix(ctx, 0.))
 
 #exit(0)
-prop = hector.Propagator(parser.beamline)
+seq = hector.Beamline.sequencedBeamline(parser.beamline)
+prop = hector.Propagator(seq)
 
 ### particles generation
 
@@ -37,16 +38,16 @@ gun.smearTy(0., 20.e-6)
 for i in range(50000):
     try:
         part = gun.shoot()
-        pos0 = part.positions[0]
+        pos0 = part.firstStateVector
         hm0.Fill(pos0.Tx*1.e3, pos0.Ty*1.e3)
         try:
             prop.propagate(part, 250.)
             sv = part.stateVectorAt(210.)
             hm.Fill(sv.x*1.e3, sv.y*1.e3)
-        except hector.ParticleStoppedException, e:
+        except hector.ParticleStoppedException as e:
             stop_elem = e.stoppingElement
             print('stopped in', stop_elem.name, stop_elem.type, 'at s =', stop_elem.s, '-', stop_elem.s+stop_elem.length, 'm after', len(part.positions), 'element(s)')
-            print('last state vector at s =', part.positions.keys()[-1], 'm:', part.positions[part.positions.keys()[-1]])
+            print('last state vector at s =', part.lastS, 'm:', part.lastStateVector)
             h_numelems.Fill(len(part.positions))
             #break
             continue

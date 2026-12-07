@@ -3,7 +3,7 @@ Minimal requirements for `Hector`:
 *   a standard compiler suite, such as `gcc` (`gcc-c++`) or `clang`
 *   `CLHEP`, with development headers
 
-For `pyHector`:
+For the `pyhector` Python add-on (built automatically if found):
 
-*  `boost-python`, `boost-python-devel`
+*  `pybind11`
 *  `python`, `python-devel`
