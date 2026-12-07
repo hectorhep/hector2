@@ -18,8 +18,8 @@ set_target_properties(pyhector PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${PROJECT_BI
 
 if(BUILD_TESTS)
   configure_file(test/test_pyhector.py ${PROJECT_BINARY_DIR}/test/test_pyhector.py COPYONLY)
-  add_test(NAME pyhector COMMAND ${Python_EXECUTABLE} ${PROJECT_BINARY_DIR}/test/test_pyhector.py)
-  set_tests_properties(pyhector PROPERTIES ENVIRONMENT "PYTHONPATH=${PROJECT_BINARY_DIR}/test;HECTOR_TEST_DATA=${PROJECT_SOURCE_DIR}/test/data")
+  add_test(NAME test_pyhector COMMAND ${Python_EXECUTABLE} ${PROJECT_BINARY_DIR}/test/test_pyhector.py)
+  set_tests_properties(test_pyhector PROPERTIES ENVIRONMENT "PYTHONPATH=${PROJECT_BINARY_DIR}/test;HECTOR_TEST_DATA=${PROJECT_SOURCE_DIR}/test/data")
 endif()
 
 install(TARGETS pyhector

@@ -4,15 +4,14 @@ endif()
 
 #----- build all tests and link them to the core library
 
-file(GLOB executables_noroot RELATIVE ${HECTOR_TEST_DIR} *.cc)
-foreach(exec_src ${executables_noroot})
-    string(REGEX REPLACE "(test_|.cc)" "" exec_bin ${exec_src})
-    add_executable(${exec_bin} ${exec_src})
-    target_link_libraries(${exec_bin} Hector2 ${HECTOR_DEPENDENCIES})
-    target_compile_definitions(${exec_bin} PRIVATE HECTOR_TEST_DATA_DIR="${HECTOR_TEST_DIR}/data")
-    add_test(NAME ${exec_bin} COMMAND ${exec_bin})
-    set_tests_properties(${exec_bin} PROPERTIES SKIP_RETURN_CODE 77)
-#    set_tests_properties(${exec_bin} PROPERTIES PASS_REGULAR_EXPRESSION "Passed")
+file(GLOB test_sources RELATIVE ${HECTOR_TEST_DIR} *.cc)
+foreach(test_source ${test_sources})
+  get_filename_component(test_name ${test_source} NAME_WE)
+  add_executable(${test_name} ${test_source})
+  target_link_libraries(${test_name} Hector2 ${HECTOR_DEPENDENCIES})
+  target_compile_definitions(${test_name} PRIVATE HECTOR_TEST_DATA_DIR="${HECTOR_TEST_DIR}/data")
+  add_test(NAME ${test_name} COMMAND ${test_name})
+  set_tests_properties(${test_name} PROPERTIES SKIP_RETURN_CODE 77)
 endforeach()
 
 file(GLOB py_tests RELATIVE ${PROJECT_SOURCE_DIR}/test *.py)
