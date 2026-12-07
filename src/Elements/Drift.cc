@@ -16,39 +16,56 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "Hector/Elements/Drift.h"
+#include "Hector/Elements/Element.h"
 #include "Hector/Elements/ElementsFactory.h"
-#include "Hector/Utils/StateVector.h"
 
-using namespace hector;
-using namespace hector::element;
+namespace hector::element {
+  /// Drift object builder
+  class Drift : public Element {
+  public:
+    explicit Drift(const std::string& name, double spos = 0., double length = 0.)
+        : Element(aDrift, name, spos, length) {}
+    explicit Drift(const std::string& name, const Type& type, double spos = 0., double length = 0.)
+        : Element(type, name, spos, length) {}
 
-Drift::Drift(const std::string& name, double spos, double length) : Element(aDrift, name, spos, length) {}
+    ElementPtr clone() const override { return ElementPtr(new Drift(*this)); }
+    Matrix matrix(const LatticeContext&, double = -1., double = -1., int = 0) const override {
+      return driftMatrix(length_);
+    }
+  };
 
-Drift::Drift(const std::string& name, const Type& type, double spos, double length)
-    : Element(type, name, spos, length) {}
+  /// Marker object builder
+  class Marker : public Drift {
+  public:
+    explicit Marker(const std::string& name, double spos, double length = 0.) : Drift(name, aMarker, spos, length) {}
 
-Matrix Drift::matrix(const LatticeContext&, double, double, int) const { return genericMatrix(length_); }
+    ElementPtr clone() const override { return ElementPtr(new Marker(*this)); }
+  };
 
-Matrix Drift::genericMatrix(double length) {
-  Matrix mat = Matrix::Identity(6, 6);
-  mat(StateVector::X, StateVector::TX) = length;
-  mat(StateVector::Y, StateVector::TY) = length;
-  return mat;
-}
+  /// Collimator object builder
+  /// \note Treated as a simple drift with a finite aperture opening
+  class Collimator : public Drift {
+  public:
+    explicit Collimator(const std::string& name, double spos = 0., double length = 0.) : Drift(name, spos, length) {}
 
-REGISTER_ELEMENT("drift", Drift, "Field-free drift space");
+    ElementPtr clone() const override { return ElementPtr(new Collimator(*this)); }
+  };
+}  // namespace hector::element
+
+REGISTER_ELEMENT("drift", hector::element::Drift, "Field-free drift space");
+REGISTER_ELEMENT("marker", hector::element::Marker, "Marker (zero-length or drift-like reference point)");
+REGISTER_ELEMENT("collimator", hector::element::Collimator, "Collimator (drift with a finite aperture)");
 H_REGISTER_MODULE(
     hector::ElementsFactory,
     "monitor",
-    [](const std::string& n, double s, double l, double) -> std::unique_ptr<Element> {
-      return std::make_unique<Drift>(n, aMonitor, s, l);
+    [](const std::string& n, double s, double l, double) -> std::unique_ptr<hector::element::Element> {
+      return std::make_unique<hector::element::Drift>(n, hector::element::aMonitor, s, l);
     },
     "Monitor (treated as a drift)");
 H_REGISTER_MODULE(
     hector::ElementsFactory,
     "instrument",
-    [](const std::string& n, double s, double l, double) -> std::unique_ptr<Element> {
-      return std::make_unique<Drift>(n, anInstrument, s, l);
+    [](const std::string& n, double s, double l, double) -> std::unique_ptr<hector::element::Element> {
+      return std::make_unique<hector::element::Drift>(n, hector::element::anInstrument, s, l);
     },
     "Instrument (treated as a drift)");

@@ -16,7 +16,6 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "Hector/Elements/Drift.h"
 #include "Hector/Elements/Element.h"
 #include "Hector/Elements/ElementsFactory.h"
 #include "Hector/Exception.h"
@@ -54,7 +53,7 @@ namespace hector::element {
      * assuming \f$ k =  k_{0} \cdot \frac{p_{0}}{p_{0} - \mathrm{d}p} \cdot \frac{q_{\mathrm{part}}}{q_{\mathrm{b}}} \f$ and \f$ \omega \equiv \omega(k,L) = L \sqrt{|k|} \f$
      */
     Matrix matrix(const LatticeContext& ctx, double eloss, double mp = -1., int qp = 0) const override {
-      Matrix mat = Drift::genericMatrix(length_);
+      Matrix mat = driftMatrix(length_);
 
       const double ke = fieldStrength(ctx, eloss, mp, qp);  // should be negative
       if (ke > 0.)
@@ -105,7 +104,7 @@ namespace hector::element {
      * assuming \f$ k =  k_{0} \cdot \frac{p_{0}}{p_{0} - \mathrm{d}p} \cdot \frac{q_{\mathrm{part}}}{q_{\mathrm{b}}} \f$ and \f$ \omega \equiv \omega(k,l) = L \sqrt{|k|} \f$
      */
     Matrix matrix(const LatticeContext& ctx, double eloss, double mp = -1., int qp = 0) const override {
-      Matrix mat = Drift::genericMatrix(length_);
+      Matrix mat = driftMatrix(length_);
 
       const double ke = fieldStrength(ctx, eloss, mp, qp);
       if (ke < 0.)

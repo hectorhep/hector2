@@ -206,6 +206,23 @@ namespace hector::element {
       return false;
     }
   };
+
+  /// Build the transfer matrix of a field-free drift of a given length (shared by all elements without any field)
+  /// \param[in] length drift length
+  /** \note \f$
+   * \mathbf{M} = \left(
+   * \begin{array}{cccccc}
+   * 1 & L & 0 & 0 & 0 & 0\\
+   * 0 & 1 & 0 & 0 & 0 & 0\\
+   * 0 & 0 & 1 & L & 0 & 0\\
+   * 0 & 0 & 0 & 1 & 0 & 0\\
+   * 0 & 0 & 0 & 0 & 1 & 0\\
+   * 0 & 0 & 0 & 0 & 0 & 1\\
+   * \end{array}
+   * \right)
+   * \f$
+   */
+  Matrix driftMatrix(double length);
 }  // namespace hector::element
 
 #endif

@@ -22,7 +22,7 @@
 #include <sstream>
 
 #include "Hector/Beamline.h"
-#include "Hector/Elements/Drift.h"
+#include "Hector/Elements/ElementsFactory.h"
 #include "Hector/Exception.h"
 #include "Hector/Particle.h"
 #include "Hector/Utils/String.h"
@@ -51,9 +51,7 @@ Beamline::~Beamline() {
 
 void Beamline::clear() { elements_.clear(); }
 
-void Beamline::addMarker(const element::Marker& marker) {
-  markers_.insert(std::pair<double, element::Marker>(marker.s(), marker));
-}
+void Beamline::addMarker(const element::ElementPtr& marker) { markers_.insert(std::make_pair(marker->s(), marker)); }
 
 void Beamline::add(const element::ElementPtr& elem) {
   const double new_size = elem->s() + elem->length();
@@ -241,7 +239,7 @@ std::unique_ptr<Beamline> Beamline::sequencedBeamline(const Beamline* beamline) 
     const double drift_length = elemPtr->s() - pos;
     try {
       if (drift_length > 0.)
-        tmp->add(std::make_shared<element::Drift>(format("drift:%.4E", pos).c_str(), pos, drift_length));
+        tmp->add(ElementsFactory::get().build("drift", format("drift:%.4E", pos), pos, drift_length, 0.));
       tmp->add(elemPtr);
     } catch (const Exception& e) {
       e.dump(std::cerr);
@@ -252,7 +250,7 @@ std::unique_ptr<Beamline> Beamline::sequencedBeamline(const Beamline* beamline) 
   const double drift_length = tmp->length() - pos;
   if (drift_length > 0) {
     try {
-      tmp->add(std::make_shared<element::Drift>(format("drift:%.4E", pos).c_str(), pos, drift_length));
+      tmp->add(ElementsFactory::get().build("drift", format("drift:%.4E", pos), pos, drift_length, 0.));
     } catch (const Exception& e) {
       e.dump(std::cerr);
     }

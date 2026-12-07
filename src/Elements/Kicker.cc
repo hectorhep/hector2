@@ -16,43 +16,90 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "Hector/Elements/Drift.h"
+#include <cmath>
+
+#include "Hector/Elements/Element.h"
 #include "Hector/Elements/ElementsFactory.h"
-#include "Hector/Elements/Kicker.h"
 #include "Hector/Utils/StateVector.h"
 
-using namespace hector;
-using namespace hector::element;
+namespace hector::element {
+  /// A generic kicker object
+  class Kicker : public Element {
+  public:
+    explicit Kicker(const Type& type, const std::string& name, double spos, double length, double mag_str)
+        : Element(type, name, spos, length) {
+      setMagneticStrength(mag_str);
+    }
+  };
 
-Matrix HorizontalKicker::matrix(const LatticeContext& ctx, double eloss, double mp, int qp) const {
-  Matrix mat = Drift::genericMatrix(length_);
+  /// Horizontal kicker object builder
+  class HorizontalKicker : public Kicker {
+  public:
+    explicit HorizontalKicker(const std::string& name, double spos, double length, double mag_str)
+        : Kicker(anHorizontalKicker, name, spos, length, mag_str) {}
 
-  if (!ctx.model.kickers)
-    return mat;
+    ElementPtr clone() const override { return ElementPtr(new HorizontalKicker(*this)); }
+    /** \note \f$
+     * \mathbf{M} = \left(
+     * \begin{array}{cccccc}
+     * 1 & L & 0 & 0 & 0 & \frac{L}{2} \tan{k}\\
+     * 0 & 1 & 0 & 0 & 0 & k\\
+     * 0 & 0 & 1 & L & 0 & 0\\
+     * 0 & 0 & 0 & 1 & 0 & 0\\
+     * 0 & 0 & 0 & 0 & 1 & 0\\
+     * 0 & 0 & 0 & 0 & 0 & 1\\
+     * \end{array}
+     * \right)
+     * \f$
+     * assuming \f$ k =  k_{0} \cdot \frac{p_{0}}{p_{0} - \mathrm{d}p} \cdot \frac{q_{\mathrm{particle}}}{q_{\mathrm{beam}}} \f$
+     */
+    Matrix matrix(const LatticeContext& ctx, double eloss, double mp = -1., int qp = 0) const override {
+      Matrix mat = driftMatrix(length_);
+      if (!ctx.model.kickers)
+        return mat;
+      const double ke = -fieldStrength(ctx, eloss, mp, qp);
+      if (ke == 0.)
+        return mat;
+      mat(StateVector::X, StateVector::K) = length_ * std::tan(ke) * 0.5;
+      mat(StateVector::TX, StateVector::K) = ke;
+      return mat;
+    }
+  };
 
-  const double ke = -fieldStrength(ctx, eloss, mp, qp);
-  if (ke == 0.)
-    return mat;
+  /// Vertical kicker object builder
+  class VerticalKicker : public Kicker {
+  public:
+    explicit VerticalKicker(const std::string& name, double spos, double length, double mag_str)
+        : Kicker(aVerticalKicker, name, spos, length, mag_str) {}
 
-  mat(StateVector::X, StateVector::K) = length_ * tan(ke) * 0.5;
-  mat(StateVector::TX, StateVector::K) = ke;
-  return mat;
-}
+    ElementPtr clone() const override { return ElementPtr(new VerticalKicker(*this)); }
+    /** \note \f$
+     * \mathbf{M} = \left(
+     * \begin{array}{cccccc}
+     * 1 & L & 0 & 0 & 0 & 0\\
+     * 0 & 1 & 0 & 0 & 0 & 0\\
+     * 0 & 0 & 1 & L & 0 & \frac{L}{2} \tan{k}\\
+     * 0 & 0 & 0 & 1 & 0 & k\\
+     * 0 & 0 & 0 & 0 & 1 & 0\\
+     * 0 & 0 & 0 & 0 & 0 & 1\\
+     * \end{array}
+     * \right)
+     * \f$
+     * assuming \f$ k =  k_{0} \cdot \frac{p_{0}}{p_{0} - \mathrm{d}p} \cdot \frac{q_{\mathrm{particle}}}{q_{\mathrm{beam}}} \f$
+     */
+    Matrix matrix(const LatticeContext& ctx, double eloss, double mp = -1., int qp = 0) const override {
+      Matrix mat = driftMatrix(length_);
+      if (!ctx.model.kickers)
+        return mat;
+      const double ke = -fieldStrength(ctx, eloss, mp, qp);
+      if (ke == 0.)
+        return mat;
+      mat(StateVector::Y, StateVector::K) = length_ * std::tan(ke) * 0.5;
+      mat(StateVector::TY, StateVector::K) = ke;
+      return mat;
+    }
+  };
+}  // namespace hector::element
 
-Matrix VerticalKicker::matrix(const LatticeContext& ctx, double eloss, double mp, int qp) const {
-  Matrix mat = Drift::genericMatrix(length_);
-
-  if (!ctx.model.kickers)
-    return mat;
-
-  const double ke = -fieldStrength(ctx, eloss, mp, qp);
-  if (ke == 0.)
-    return mat;
-
-  mat(StateVector::Y, StateVector::K) = length_ * tan(ke) * 0.5;
-  mat(StateVector::TY, StateVector::K) = ke;
-  return mat;
-}
-
-REGISTER_MAGNETIC_ELEMENT("hkicker", HorizontalKicker, "Horizontal kicker (strength in rad)");
-REGISTER_MAGNETIC_ELEMENT("vkicker", VerticalKicker, "Vertical kicker (strength in rad)");
+REGISTER_MAGNETIC_ELEMENT("hkicker", hector::element::HorizontalKicker, "Horizontal kicker (strength in rad)");
+REGISTER_MAGNETIC_ELEMENT("vkicker", hector::element::VerticalKicker, "Vertical kicker (strength in rad)");

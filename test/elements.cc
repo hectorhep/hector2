@@ -1,6 +1,6 @@
 /*
  *  Hector: a beamline propagation tool
- *  Copyright (C) 2016-2023  Laurent Forthomme
+ *  Copyright (C) 2016-2026  Laurent Forthomme
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -19,16 +19,11 @@
 #include <iostream>
 
 #include "Hector/Beamline.h"
-#include "Hector/Elements/Marker.h"
+#include "Hector/Elements/ElementsFactory.h"
 
 int main() {
   hector::Beamline line(10.);
-
-  /*hector::Element::Marker marker( "test" );
-  line.add( &marker );*/
-  line.add(std::make_shared<hector::element::Marker>("test", 0., 0.));
-
+  line.add(hector::ElementsFactory::get().build("marker", "test", 0., 0., 0.));
   line.dump(std::cout);
-
   return 0;
 }

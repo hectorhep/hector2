@@ -22,16 +22,17 @@
 #include <map>
 #include <memory>
 
+#include "Hector/Elements/Element.h"
 #include "Hector/Elements/ElementFwd.h"
-#include "Hector/Elements/Marker.h"
 #include "Hector/Reference.h"
+#include "Hector/Utils/Algebra.h"
 
 namespace hector {
   /// A beamline, or collection of optics elements
   class Beamline {
   public:
     /// List of markers in the beamline
-    typedef std::map<double, element::Marker> MarkersMap;
+    typedef std::map<double, element::ElementPtr> MarkersMap;
 
   public:
     Beamline() = default;
@@ -103,7 +104,7 @@ namespace hector {
     /// Constant iterator to the last element in the beamline
     const element::Elements::const_iterator end() const { return elements_.end(); }
 
-    void addMarker(const element::Marker& marker);  ///< Add a new marker element to the collection
+    void addMarker(const element::ElementPtr& marker);  ///< Add a new marker element to the collection
     /// Constant iterator to the first marker in the beamline
     const MarkersMap::const_iterator markers_begin() const { return markers_.begin(); }
     /// Constant iterator to the last marker in the beamline

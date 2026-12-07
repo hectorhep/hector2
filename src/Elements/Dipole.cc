@@ -16,7 +16,6 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "Hector/Elements/Drift.h"
 #include "Hector/Elements/Element.h"
 #include "Hector/Elements/ElementFwd.h"
 #include "Hector/Elements/ElementsFactory.h"
@@ -57,7 +56,7 @@ namespace hector::element {
     /// \note Numerical sensitivity (~\f$10^{-8}\f$ relative precision on a 64-bit Intel machine) expected with \f$ \frac{r}{E_{\mathrm{b}}} \left(1-\cos{\theta}\right)\f$.
     ///  Using \f$ \cos{2x} = 1-2\sin^{2}{x} \f$ to transform this term (see the variable called "simp")
     Matrix matrix(const LatticeContext& ctx, double eloss, double mp = -1., int qp = 0) const override {
-      Matrix mat = Drift::genericMatrix(length_);
+      Matrix mat = driftMatrix(length_);
 
       if (!ctx.model.dipoles)
         return mat;
@@ -129,7 +128,7 @@ namespace hector::element {
      * assuming \f$\theta = {L\over r}\f$, \f$ {1\over r} \equiv k =  k_{0} \cdot \frac{p_{0}}{p_{0} - \mathrm{d}p} \cdot \frac{q_{\mathrm{part}}}{q_{\mathrm{b}}} \f$
      */
     Matrix matrix(const LatticeContext& ctx, double eloss, double mp = -1., int qp = 0) const override {
-      Matrix mat = Drift::genericMatrix(length_);
+      Matrix mat = driftMatrix(length_);
       if (!ctx.model.dipoles)
         return mat;
 

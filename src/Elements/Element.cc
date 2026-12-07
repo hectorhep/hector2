@@ -20,6 +20,7 @@
 
 #include "Hector/Elements/Element.h"
 #include "Hector/Exception.h"
+#include "Hector/Utils/StateVector.h"
 #include "Hector/Utils/String.h"
 
 using namespace hector::element;
@@ -127,4 +128,13 @@ namespace hector::element {
   }
 
   std::ostream& operator<<(std::ostream& os, const Element* elem) { return os << *elem; }
+}  // namespace hector::element
+
+namespace hector::element {
+  Matrix driftMatrix(double length) {
+    Matrix mat = Matrix::Identity(6, 6);
+    mat(StateVector::X, StateVector::TX) = length;
+    mat(StateVector::Y, StateVector::TY) = length;
+    return mat;
+  }
 }  // namespace hector::element
