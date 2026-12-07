@@ -1,6 +1,6 @@
 /*
  *  Hector: a beamline propagation tool
- *  Copyright (C) 2016-2023  Laurent Forthomme
+ *  Copyright (C) 2016-2026  Laurent Forthomme
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -16,15 +16,15 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <Hector/Beamline.h>
+#include <Hector/IO/TwissHandler.h>
+#include <Hector/ParticleStoppedException.h>
+#include <Hector/Propagator.h>
+#include <Hector/Utils/ArgsParser.h>
+#include <Hector/Utils/BeamProducer.h>
 #include <TH1.h>
 #include <TH2.h>
 
-#include "Hector/Beamline.h"
-#include "Hector/IO/TwissHandler.h"
-#include "Hector/ParticleStoppedException.h"
-#include "Hector/Propagator.h"
-#include "Hector/Utils/ArgsParser.h"
-#include "Hector/Utils/BeamProducer.h"
 #include "HectorAddOns/ROOT/Canvas.h"
 #include "HectorAddOns/ROOT/DrawUtils.h"
 
@@ -132,11 +132,11 @@ int main(int argc, char* argv[]) {
 
   const string top_label = Form("s = %.2f m, #alpha_{X} = %.1f #murad", s_pos, crossing_angle_x * 1.e6);
   {
-    hector::Canvas c("hitmap", top_label.c_str());
+    hector::root::Canvas c("hitmap", top_label.c_str());
     hitmap.Draw("colz");
     c.Prettify(&hitmap);
 
-    hector::Canvas::PaveText(
+    hector::root::Canvas::PaveText(
         0.01,
         0.,
         0.05,
@@ -147,7 +147,7 @@ int main(int argc, char* argv[]) {
     c.Save("pdf");
   }
   if (m_hitmaps.size() > 0) {
-    hector::Canvas c("hitmap_combined", top_label.c_str());
+    hector::root::Canvas c("hitmap_combined", top_label.c_str());
     unsigned int num_rows = sqrt(m_hitmaps.size()),
                  num_cols = m_hitmaps.size() / num_rows + (m_hitmaps.size() % num_rows == 0 ? 0 : 1);
     c.Divide(num_rows, num_cols);

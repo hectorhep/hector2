@@ -1,6 +1,6 @@
 /*
  *  Hector: a beamline propagation tool
- *  Copyright (C) 2016-2023  Laurent Forthomme
+ *  Copyright (C) 2016-2026  Laurent Forthomme
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -16,17 +16,17 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <Hector/Beamline.h>
+#include <Hector/Exception.h>
+#include <Hector/IO/TwissHandler.h>
+#include <Hector/Propagator.h>
+#include <Hector/Utils/ArgsParser.h>
+#include <Hector/Utils/BeamProducer.h>
 #include <TH1.h>
 #include <TH2.h>
 #include <THStack.h>
 #include <TStyle.h>
 
-#include "Hector/Beamline.h"
-#include "Hector/Exception.h"
-#include "Hector/IO/TwissHandler.h"
-#include "Hector/Propagator.h"
-#include "Hector/Utils/ArgsParser.h"
-#include "Hector/Utils/BeamProducer.h"
 #include "HectorAddOns/Pythia8/Pythia8Generator.h"
 #include "HectorAddOns/ROOT/Canvas.h"
 
@@ -183,7 +183,7 @@ int main(int argc, char* argv[]) {
   }
 
   for (const auto& rp : rps) {
-    hector::Canvas c(Form("hitmap_single_diffr_%s", rp->name().c_str()), "");
+    hector::root::Canvas c(Form("hitmap_single_diffr_%s", rp->name().c_str()), "");
     h_hitmap[rp.get()]->Draw("colz");
     c.Prettify(h_hitmap[rp.get()]);
     c.Save("pdf");
@@ -193,7 +193,7 @@ int main(int argc, char* argv[]) {
 }
 
 void plot_multi(const string& name, const string& title, vector<pair<string, TH1*> > graphs, const string& extra_label) {
-  hector::Canvas c(name.c_str(), title.c_str());
+  hector::root::Canvas c(name.c_str(), title.c_str());
   THStack st;
   c.SetLegendX1(0.225);
   unsigned short i = 0;
@@ -215,7 +215,7 @@ void plot_multi(const string& name, const string& title, vector<pair<string, TH1
   c.Prettify(st.GetHistogram());
   st.SetTitle("");
   if (!extra_label.empty()) {
-    auto el = new hector::Canvas::PaveText(0., 0.02, 0.35, 0.025);
+    auto el = new hector::root::Canvas::PaveText(0., 0.02, 0.35, 0.025);
     el->AddText(extra_label.c_str());
     el->SetTextSize(0.02);
     el->Draw();

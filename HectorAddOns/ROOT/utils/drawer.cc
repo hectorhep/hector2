@@ -1,6 +1,6 @@
 /*
  *  Hector: a beamline propagation tool
- *  Copyright (C) 2016-2023  Laurent Forthomme
+ *  Copyright (C) 2016-2026  Laurent Forthomme
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -16,6 +16,13 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <Hector/Beamline.h>
+#include <Hector/IO/TwissHandler.h>
+#include <Hector/ParticleStoppedException.h>
+#include <Hector/Propagator.h>
+#include <Hector/Utils/ArgsParser.h>
+#include <Hector/Utils/BeamProducer.h>
+#include <Hector/Utils/Timer.h>
 #include <TAxis.h>
 #include <TGraph.h>
 #include <TH2.h>
@@ -25,13 +32,6 @@
 
 #include <iostream>
 
-#include "Hector/Beamline.h"
-#include "Hector/IO/TwissHandler.h"
-#include "Hector/ParticleStoppedException.h"
-#include "Hector/Propagator.h"
-#include "Hector/Utils/ArgsParser.h"
-#include "Hector/Utils/BeamProducer.h"
-#include "Hector/Utils/Timer.h"
 #include "HectorAddOns/ROOT/Canvas.h"
 #include "HectorAddOns/ROOT/DrawUtils.h"
 
@@ -205,11 +205,11 @@ int main(int argc, char* argv[]) {
         os_xa << "/";
       os_xa << Form("%.1f", crossing_angles_x.at(i) * 1.e6);
     }
-    hector::Canvas c("beamline",
-                     Form("E_{p} = %.1f TeV, #alpha_{X} = %s #murad",
-                          hector::Parameters::get().beamEnergy() * 1.e-3, /* GeV->TeV */
-                          os_xa.str().c_str()),
-                     true);
+    hector::root::Canvas c("beamline",
+                           Form("E_{p} = %.1f TeV, #alpha_{X} = %s #murad",
+                                hector::Parameters::get().beamEnergy() * 1.e-3, /* GeV->TeV */
+                                os_xa.str().c_str()),
+                           true);
     c.SetWindowSize(800, 800);
     //c.SetGrayscale();
 
@@ -313,7 +313,7 @@ int main(int argc, char* argv[]) {
       ++j;
     }
     const char* label = Form("#scale[0.33]{%s}", os.str().c_str());
-    hector::Canvas::PaveText pt(0.0, 0.0, 0.15, 0.01, label);
+    hector::root::Canvas::PaveText pt(0.0, 0.0, 0.15, 0.01, label);
     pt.SetTextAlign(kHAlignLeft + kVAlignBottom);
     pt.Draw();
 
@@ -322,7 +322,7 @@ int main(int argc, char* argv[]) {
       delete mg[k];
   }
   {  // draw the legend
-    hector::Canvas c("beamline_legend", "", false, false);
+    hector::root::Canvas c("beamline_legend", "", false, false);
     elementsLegend leg;
     gStyle->SetOptStat(0);
     for (const auto& prop : propagators)
@@ -333,7 +333,7 @@ int main(int argc, char* argv[]) {
   if (draw_monitors) {
     unsigned short i = 0;
     for (auto& mp : monitors_plts) {
-      hector::Canvas c(Form("monitors_beam%d", i + 1), Form("Beam %d", i + 1));
+      hector::root::Canvas c(Form("monitors_beam%d", i + 1), Form("Beam %d", i + 1));
       const unsigned short num_x = ceil(sqrt(mp.size())), num_y = ceil(mp.size() * 1. / num_x);
       c.Divide(num_x, num_y);
       unsigned short j = 0;
@@ -347,7 +347,7 @@ int main(int argc, char* argv[]) {
     }
   }
   {
-    hector::Canvas c("propagation_time", Form("%d events, s_{max} = %.1f m", num_particles, max_s));
+    hector::root::Canvas c("propagation_time", Form("%d events, s_{max} = %.1f m", num_particles, max_s));
     gStyle->SetOptStat(1111);
     THStack hs;
     unsigned short i = 0;

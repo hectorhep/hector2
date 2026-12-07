@@ -1,6 +1,6 @@
 /*
  *  Hector: a beamline propagation tool
- *  Copyright (C) 2016-2023  Laurent Forthomme
+ *  Copyright (C) 2016-2026  Laurent Forthomme
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -16,20 +16,20 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <Hector/Beamline.h>
+#include <Hector/Exception.h>
+#include <Hector/IO/TwissHandler.h>
+#include <Hector/Parameters.h>
+#include <Hector/ParticleStoppedException.h>
+#include <Hector/Propagator.h>
+#include <Hector/Utils/ArgsParser.h>
+//#include <Hector/Utils/BeamProducer.h>
 #include <TH1.h>
 
 #include <iostream>
 
-#include "Hector/Beamline.h"
-#include "Hector/Exception.h"
-#include "Hector/IO/TwissHandler.h"
-#include "Hector/Parameters.h"
-#include "Hector/ParticleStoppedException.h"
-#include "Hector/Propagator.h"
-#include "Hector/Utils/ArgsParser.h"
 #include "HectorAddOns/ROOT/Canvas.h"
 #include "HectorAddOns/ROOT/DrawUtils.h"
-//#include "Hector/Utils/BeamProducer.h"
 
 using namespace std;
 
@@ -115,7 +115,7 @@ int main(int argc, char* argv[]) {
   }
 
   {
-    hector::Canvas c("x_vs_xi", "", true);
+    hector::root::Canvas c("x_vs_xi", "", true);
     c.cd(1);
     gr_x_vs_xi.Draw("alp");
     gr_x_vs_xi.SetMarkerStyle(24);

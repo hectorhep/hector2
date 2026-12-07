@@ -1,6 +1,6 @@
 /*
  *  Hector: a beamline propagation tool
- *  Copyright (C) 2016-2023  Laurent Forthomme
+ *  Copyright (C) 2016-2026  Laurent Forthomme
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -16,14 +16,14 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <Hector/Beamline.h>
+#include <Hector/Exception.h>
+#include <Hector/IO/TwissHandler.h>
+#include <Hector/Utils/ArgsParser.h>
 #include <TGraph.h>
 #include <TLatex.h>
 #include <TMultiGraph.h>
 
-#include "Hector/Beamline.h"
-#include "Hector/Exception.h"
-#include "Hector/IO/TwissHandler.h"
-#include "Hector/Utils/ArgsParser.h"
 #include "HectorAddOns/ROOT/Canvas.h"
 
 using namespace std;
@@ -37,7 +37,7 @@ void drawBothGraphs(const char* name,
                     TGraph* gr_y,
                     vector<TLatex*> labels,
                     TPave* rp_region,
-                    hector::Canvas::PaveText* pt,
+                    hector::root::Canvas::PaveText* pt,
                     float max_s) {
   TMultiGraph mg;
   mg.Add(gr_x);
@@ -53,7 +53,7 @@ void drawBothGraphs(const char* name,
   gr_x->SetMarkerSize(0.75);
   gr_y->SetMarkerSize(0.75);
 
-  hector::Canvas c(name, title);
+  hector::root::Canvas c(name, title);
   mg.Draw(draw_markers ? "alp" : "al");
   mg.SetTitle(axes);
   mg.GetXaxis()->SetRangeUser(-max_s, max_s);
@@ -156,7 +156,7 @@ int main(int argc, char* argv[]) {
 
   //const char* label = Form( "#scale[0.33]{%s}", twiss_filename.substr( twiss_filename.find_last_of( "/\\" )+1 ).c_str() );
   const char* label = Form("#scale[0.33]{%s}", realpath(twiss_filename.c_str(), nullptr));
-  auto pt = new hector::Canvas::PaveText(0.0, 0.0, 0.15, 0.01, label);
+  auto pt = new hector::root::Canvas::PaveText(0.0, 0.0, 0.15, 0.01, label);
   pt->SetTextAlign(kHAlignLeft + kVAlignBottom);
 
   drawBothGraphs(

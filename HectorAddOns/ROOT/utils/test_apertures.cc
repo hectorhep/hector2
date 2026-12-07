@@ -1,6 +1,6 @@
 /*
  *  Hector: a beamline propagation tool
- *  Copyright (C) 2016-2023  Laurent Forthomme
+ *  Copyright (C) 2016-2026  Laurent Forthomme
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -16,14 +16,14 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <Hector/Apertures/Circular.h>
+#include <Hector/Apertures/Elliptic.h>
+#include <Hector/Apertures/RectElliptic.h>
+#include <Hector/Apertures/Rectangular.h>
+#include <Hector/Exception.h>
 #include <TGraph.h>
 #include <TMultiGraph.h>
 
-#include "Hector/Apertures/Circular.h"
-#include "Hector/Apertures/Elliptic.h"
-#include "Hector/Apertures/RectElliptic.h"
-#include "Hector/Apertures/Rectangular.h"
-#include "Hector/Exception.h"
 #include "HectorAddOns/ROOT/Canvas.h"
 
 int main() {
@@ -54,7 +54,7 @@ int main() {
       }*/
     }
   }
-  hector::Canvas c("aperture_plot", "Rect-elliptic aperture (0.35, 0.25, 0.4, 0.2)");
+  hector::root::Canvas c("aperture_plot", "Rect-elliptic aperture (0.35, 0.25, 0.4, 0.2)");
   TMultiGraph mg;
   g_inside.SetMarkerStyle(20);
   g_inside.SetMarkerColor(kRed + 1);
