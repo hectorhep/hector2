@@ -16,6 +16,8 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <algorithm>
+#include <cctype>
 #include <ctime>
 #include <iostream>
 
@@ -42,8 +44,8 @@ namespace hector {
     template const std::string Unordered<io::Twiss::ValueType>::key( const size_t i ) const;
   }*/
   namespace io {
-    std::regex Twiss::rgx_typ_("^\\%[0-9]{0,}(s|le)$");
-    std::regex Twiss::rgx_hdr_("^\\@ (\\w+) +\\%([0-9]+s|le) +\\\"?([^\"\\n]+)");
+    std::regex Twiss::rgx_typ_("^\\%[0-9]{0,}(s|le|d|b)$");
+    std::regex Twiss::rgx_hdr_("^\\@ (\\w+) +\\%([0-9]*s|le) +\\\"?([^\"\\n]+)");
     std::regex Twiss::rgx_elm_hdr_("^\\s{0,}([\\*\\$])(.+)");
     std::regex Twiss::rgx_drift_name_("DRIFT\\_[0-9]+");
     std::regex Twiss::rgx_quadrup_name_("M[B,Q]\\w+\\d?\\.\\w?\\d[L,R]\\d(\\.B[1,2])?");
@@ -167,6 +169,15 @@ namespace hector {
           throw H_ERROR << "Error at line " << in_file_.tellg() << " while parsing the header!\n\t" << e.what();
         }
       }
+      // Xsuite/xtrack tables use other header keys, and eV for the energy and mass
+      const auto alias = [this](const std::string& from, const std::string& to, double scale) {
+        if (header_float_.hasKey(from) && !header_float_.hasKey(to))
+          header_float_.add(to, static_cast<float>(header_float_.get(from) * scale));
+      };
+      alias("mass0", "mass", 1.e-9);
+      alias("energy0", "energy", 1.e-9);
+      alias("q0", "charge", 1.);
+      alias("line_length", "length", 1.);
       // parse the Twiss file production timestamp
       if (header_str_.hasKey("date")) {
         std::string date = trim(header_str_.get("date"));
@@ -224,12 +235,19 @@ namespace hector {
         try {
           std::smatch match;
           if (has_lists_matching && std::regex_search(list_types.at(i), match, rgx_typ_)) {
-            if (match.str(1) == "le")
-              type = Float;
-            else if (match.str(1) == "s")
+            if (match.str(1) == "s")
               type = String;
+            else  // %le, %d, %b (all parsed as floating point numbers)
+              type = Float;
           }
-          elements_fields_.add(list_names.at(i), type);
+          // Xsuite/xtrack column names -> MAD-X ones
+          std::string field_name = list_names.at(i);
+          if (field_name == "element_type" &&
+              std::find(list_names.begin(), list_names.end(), "keyword") == list_names.end())
+            field_name = "keyword";
+          else if (field_name == "length" && std::find(list_names.begin(), list_names.end(), "l") == list_names.end())
+            field_name = "l";
+          elements_fields_.add(field_name, type);
         } catch (std::regex_error& e) {
           throw H_ERROR << "Error while performing the matching name-data!\n\t" << e.what();
         }
@@ -244,13 +262,9 @@ namespace hector {
 
       while (!in_file_.eof()) {
         std::getline(in_file_, line);
-        std::stringstream str(trim(line));
-        if (str.str().length() == 0)
+        const ValuesCollection values = tokenise(line);
+        if (values.empty())
           continue;
-        std::string buffer;
-        ValuesCollection values;
-        while (str >> buffer)
-          values.push_back(buffer);
         // first check if the "correct" number of element properties is parsed
         if (values.size() != elements_fields_.size())
           throw H_ERROR << "Twiss file seems corrupted!\n\t"
@@ -259,7 +273,7 @@ namespace hector {
                         << " when " << elements_fields_.size() << " are expected.";
         try {
           auto elem = parseElement(values);
-          if (!elem || elem->name() != ip_name_)
+          if (!elem || lowercase(elem->name()) != lowercase(ip_name_))
             continue;
           interaction_point_ = elem;
           raw_beamline_->setInteractionPoint(elem);
@@ -285,15 +299,10 @@ namespace hector {
       bool has_next_element = false;
       while (!in_file_.eof()) {  // retrieve the next line from the Twiss file
         std::getline(in_file_, line);
-        std::stringstream str(trim(line));
-        if (str.str().empty())
-          continue;
-
         // extract the list of properties
-        std::string buffer;
-        ValuesCollection values;
-        while (str >> buffer)
-          values.emplace_back(buffer);
+        const ValuesCollection values = tokenise(line);
+        if (values.empty())
+          continue;
         auto elem = parseElement(values);
         if (!elem || elem->type() == element::aDrift)
           continue;
@@ -494,7 +503,7 @@ namespace hector {
         return element::aSextupole;
       if (keyword == "multipole")
         return element::aMultipole;
-      if (keyword == "sbend")
+      if (keyword == "sbend" || keyword == "bend")  // "Bend": Xsuite
         return element::aSectorDipole;
       if (keyword == "rbend")
         return element::aRectangularDipole;
