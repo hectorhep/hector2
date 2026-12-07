@@ -16,6 +16,8 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <iterator>
+
 #include "Hector/Exception.h"
 #include "Hector/Parameters.h"
 #include "Hector/Particle.h"
@@ -58,10 +60,10 @@ namespace hector {
     if (pos_s != positions_.end())
       return pos_s->second;
 
-    const auto &lower_it = --positions_.upper_bound(s), upper_it = positions_.upper_bound(s);
-
-    if (lower_it == positions_.end() || upper_it->first < lower_it->first)
+    const auto upper_it = positions_.upper_bound(s);
+    if (upper_it == positions_.begin() || upper_it == positions_.end())
       throw H_ERROR << "Impossible to interpolate the position at s = " << s << " m.";
+    const auto lower_it = std::prev(upper_it);
 
     //PrintInfo( Form( "Interpolating for s = %.2f between %.2f and %.2f", s, lower_it->first, upper_it->first ) );
 
