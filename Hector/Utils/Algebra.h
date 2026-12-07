@@ -43,6 +43,8 @@ namespace hector {
   class TwoVector : public Eigen::Vector2f {
   public:
     using Eigen::Vector2f::Vector2f;
+    /// Build a null two-vector (Eigen leaves fixed-size vectors uninitialised by default)
+    TwoVector() : Eigen::Vector2f(0.f, 0.f) {}
     /// Build a two-vector from its two-dimensional spatial coordinates
     explicit TwoVector(const std::initializer_list<double>& vec) : Eigen::Vector2f(*vec.begin(), *(vec.begin() + 1)) {}
     /// Set the horizontal component

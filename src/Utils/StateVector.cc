@@ -23,7 +23,7 @@
 #include "Hector/Utils/String.h"
 
 namespace hector {
-  StateVector::StateVector() : Vector(6, 0), m_(0.) {
+  StateVector::StateVector() : Vector(Vector::Zero(6)), m_(0.) {
     (*this)[K] = 1.;
     (*this)[E] = Parameters::get().beamEnergy();
   }
