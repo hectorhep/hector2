@@ -227,17 +227,27 @@ namespace hector {
       fTopLabel->SetTextAlign(kHAlignRight + kVAlignBottom);
     }
 
-    inline void BuildLegend() {
-      if (fLeg)
-        return;
-      if (fRatio)
-        TCanvas::cd(1);
-      fLeg = std::make_unique<TLegend>(fLegX1, fLegY1, fLegX1 + 0.3, fLegY1 + 0.15);
-      fLeg->SetLineColor(kWhite);
-      fLeg->SetLineWidth(0);
-      fLeg->SetFillStyle(0);
-      fLeg->SetTextFont(font_type(2));
-      fLeg->SetTextSize(0.035);
+    inline TLegend* BuildLegend(Double_t x1 = -1.,
+                                Double_t y1 = -1.,
+                                Double_t x2 = 0.3,
+                                Double_t y2 = 0.15,
+                                const char* /*title*/ = "",
+                                Option_t* /*option*/ = "") override {
+      if (!fLeg) {
+        if (fRatio)
+          TCanvas::cd(1);
+        if (x1 > 0.)
+          fLegX1 = x1;
+        if (y1 > 0.)
+          fLegY1 = y1;
+        fLeg = std::make_unique<TLegend>(fLegX1, fLegY1, fLegX1 + 0.3, fLegY1 + 0.15);
+        fLeg->SetLineColor(kWhite);
+        fLeg->SetLineWidth(0);
+        fLeg->SetFillStyle(0);
+        fLeg->SetTextFont(font_type(2));
+        fLeg->SetTextSize(0.035);
+      }
+      return fLeg.get();
     }
     inline float GetBinning(const TH1* h) {
       if (!h)
