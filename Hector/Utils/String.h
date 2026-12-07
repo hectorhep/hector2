@@ -1,6 +1,6 @@
 /*
  *  Hector: a beamline propagation tool
- *  Copyright (C) 2016-2023  Laurent Forthomme
+ *  Copyright (C) 2016-2026  Laurent Forthomme
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -20,10 +20,14 @@
 #define Hector_Utils_String_h
 
 #include <string>
+#include <vector>
 
 namespace hector {
   /// Format a string using a printf style format descriptor.
   std::string format(const std::string fmt, ...);
+  /// Split a string in whitespace-separated tokens
+  /// \note Keeps double-quoted strings (that may contain blanks) whole
+  std::vector<std::string> tokenise(const std::string& line);
   /// Remove leading and trailing whitespaces to a string
   std::string trim(const std::string& str);
   /// Get the lowercase version of a string

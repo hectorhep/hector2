@@ -44,6 +44,30 @@ namespace hector {
     return str;
   }
 
+  std::vector<std::string> tokenise(const std::string& line) {
+    std::vector<std::string> out;
+    std::string tok;
+    bool in_quotes = false, has_tok = false;
+    for (const char c : line) {
+      if (c == '"') {
+        in_quotes = !in_quotes;
+        tok += c;
+        has_tok = true;
+      } else if (!in_quotes && std::isspace(static_cast<unsigned char>(c))) {
+        if (has_tok)
+          out.emplace_back(tok);
+        tok.clear();
+        has_tok = false;
+      } else {
+        tok += c;
+        has_tok = true;
+      }
+    }
+    if (has_tok)
+      out.emplace_back(tok);
+    return out;
+  }
+
   std::string trim(const std::string& str) {
     if (str == "")
       return str;
