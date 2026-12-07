@@ -133,3 +133,10 @@ Particle Gun::shoot() {
   part.setPDGid(pdg_id_);
   return part;
 }
+
+REGISTER_GENERATOR(
+    "gun",
+    [](const Reference& ref, const std::vector<std::string>&) -> std::unique_ptr<hector::ParticleGenerator> {
+      return std::make_unique<GunGenerator>(ref);
+    },
+    "Beam gun: one particle per event, drawn from configurable distributions (see beam::GunGenerator)");

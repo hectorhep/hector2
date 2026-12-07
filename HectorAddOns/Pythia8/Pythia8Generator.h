@@ -21,6 +21,7 @@
 
 #include <Hector/Particle.h>
 #include <Hector/Reference.h>
+#include <Hector/Utils/ParticleGenerator.h>
 #include <Pythia8/Pythia.h>
 
 #include <memory>
@@ -33,7 +34,7 @@ namespace hector {
    * \author Laurent Forthomme
    * \date 2 May 2017
    */
-  class Pythia8Generator {
+  class Pythia8Generator : public ParticleGenerator {
   public:
     /// Create and configure a `Pythia8` instance
     /// \param[in] ref Reference particle (its energy sets the centre-of-mass energy)
@@ -46,9 +47,11 @@ namespace hector {
 
     double crossSection() const { return pythia_->info.sigmaGen() * 1.e9; /* in pb */ }
     double crossSectionError() const { return pythia_->info.sigmaErr() * 1.e9; }
+    /// Generate an event, as retrieved from the factory interface (all particles, not only the stable ones)
+    Particles generate() override { return generate(false); }
     /// Generate an event (list of output particles)
     /// \param[in] stable Only retrieve stable particles?
-    Particles generate(bool stable = false);
+    Particles generate(bool stable);
     void generate(Particle& part);
     Particle diffractiveProton();
 

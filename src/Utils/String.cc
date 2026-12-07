@@ -1,6 +1,6 @@
 /*
  *  Hector: a beamline propagation tool
- *  Copyright (C) 2016-2023  Laurent Forthomme
+ *  Copyright (C) 2016-2026  Laurent Forthomme
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -69,13 +69,14 @@ namespace hector {
   }
 
   std::string trim(const std::string& str) {
-    if (str == "")
-      return str;
-    size_t first = str.find_first_not_of(' '), last = str.find_last_not_of(' ');
-    std::string tmp = str.substr(first, (last - first + 1));
+    size_t first = str.find_first_not_of(' ');
+    if (first == std::string::npos)  // empty or blank string
+      return "";
+    std::string tmp = str.substr(first, str.find_last_not_of(' ') - first + 1);
     first = tmp.find_first_not_of('"');
-    last = tmp.find_last_not_of('"');
-    return tmp.substr(first, (last - first + 1));
+    if (first == std::string::npos)  // only quotes
+      return "";
+    return tmp.substr(first, tmp.find_last_not_of('"') - first + 1);
   }
 
   std::string lowercase(const std::string& str) {

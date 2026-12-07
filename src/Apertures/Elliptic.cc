@@ -16,6 +16,7 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "Hector/Apertures/ApertureFactory.h"
 #include "Hector/Apertures/Elliptic.h"
 
 namespace hector {
@@ -31,3 +32,10 @@ namespace hector {
     TwoVector Elliptic::limits() const { return TwoVector(p(0), p(1)); }
   }  // namespace aperture
 }  // namespace hector
+REGISTER_APERTURE(
+    "elliptic",
+    2,
+    [](const std::vector<double>& p, const hector::TwoVector& pos) {
+      return std::make_unique<hector::aperture::Elliptic>(p[0], p[1], pos);
+    },
+    "Elliptic aperture: half-axes a and b (m)");

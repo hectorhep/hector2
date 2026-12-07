@@ -16,6 +16,7 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "Hector/Apertures/ApertureFactory.h"
 #include "Hector/Apertures/Rectangular.h"
 
 namespace hector {
@@ -31,3 +32,10 @@ namespace hector {
     TwoVector Rectangular::limits() const { return TwoVector(p(0), p(1)); }
   }  // namespace aperture
 }  // namespace hector
+REGISTER_APERTURE(
+    "rectangular",
+    2,
+    [](const std::vector<double>& p, const hector::TwoVector& pos) {
+      return std::make_unique<hector::aperture::Rectangular>(p[0], p[1], pos);
+    },
+    "Rectangular aperture: half-sizes a (x) and b (y) (m)");

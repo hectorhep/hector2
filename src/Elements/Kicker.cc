@@ -17,6 +17,7 @@
  */
 
 #include "Hector/Elements/Drift.h"
+#include "Hector/Elements/ElementsFactory.h"
 #include "Hector/Elements/Kicker.h"
 #include "Hector/Utils/StateVector.h"
 
@@ -52,3 +53,6 @@ Matrix VerticalKicker::matrix(const LatticeContext& ctx, double eloss, double mp
   mat(StateVector::TY, StateVector::K) = ke;
   return mat;
 }
+
+REGISTER_MAGNETIC_ELEMENT("hkicker", HorizontalKicker, "Horizontal kicker (strength in rad)");
+REGISTER_MAGNETIC_ELEMENT("vkicker", VerticalKicker, "Vertical kicker (strength in rad)");

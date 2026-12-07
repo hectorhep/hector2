@@ -16,6 +16,7 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "Hector/Apertures/ApertureFactory.h"
 #include "Hector/Apertures/RectElliptic.h"
 
 namespace hector {
@@ -35,3 +36,17 @@ namespace hector {
     }
   }  // namespace aperture
 }  // namespace hector
+REGISTER_APERTURE(
+    "rect-elliptic",
+    4,
+    [](const std::vector<double>& p, const hector::TwoVector& pos) {
+      return std::make_unique<hector::aperture::RectElliptic>(p[0], p[1], p[2], p[3], pos);
+    },
+    "Intersection of a rectangle (half-sizes a, b) and an ellipse (half-axes c, d), in m");
+REGISTER_APERTURE(
+    "rect-circular",
+    3,
+    [](const std::vector<double>& p, const hector::TwoVector& pos) {
+      return std::make_unique<hector::aperture::RectElliptic>(p[0], p[1], p[2], p[2], pos);
+    },
+    "Intersection of a rectangle (half-sizes a, b) and a circle (radius c), in m");

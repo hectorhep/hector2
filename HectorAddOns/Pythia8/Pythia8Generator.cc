@@ -84,3 +84,11 @@ void Pythia8Generator::generate(Particle& in_part) {
     }
   throw H_ERROR << "Failed to generate the modified kinematics for the particle template!";
 }
+
+// this module is only registered when this add-on is built, i.e. when Pythia8 is available at configuration time
+REGISTER_GENERATOR(
+    "pythia8",
+    [](const Reference& ref, const std::vector<std::string>& commands) -> std::unique_ptr<ParticleGenerator> {
+      return std::make_unique<Pythia8Generator>(ref, commands);
+    },
+    "Pythia8 event generator (settings: list of Pythia8 commands)");

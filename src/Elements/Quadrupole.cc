@@ -17,6 +17,7 @@
  */
 
 #include "Hector/Elements/Drift.h"
+#include "Hector/Elements/ElementsFactory.h"
 #include "Hector/Elements/Quadrupole.h"
 #include "Hector/Exception.h"
 #include "Hector/Utils/StateVector.h"
@@ -81,3 +82,6 @@ Matrix VerticalQuadrupole::matrix(const LatticeContext& ctx, double eloss, doubl
   mat(StateVector::TY, StateVector::TY) = c_omega;
   return mat;
 }
+
+REGISTER_MAGNETIC_ELEMENT("hquadrupole", HorizontalQuadrupole, "Horizontally focusing quadrupole (strength < 0)");
+REGISTER_MAGNETIC_ELEMENT("vquadrupole", VerticalQuadrupole, "Vertically focusing quadrupole (strength < 0)");

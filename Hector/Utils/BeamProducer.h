@@ -27,6 +27,7 @@
 #include "Hector/Particle.h"
 #include "Hector/Reference.h"
 #include "Hector/Utils/Distribution.h"
+#include "Hector/Utils/ParticleGenerator.h"
 
 /// Generator for beam of particles
 namespace hector {
@@ -227,6 +228,20 @@ namespace hector::beam {
     void smearEnergy(double e_mean, double e_sigma) { setEnergySpectrum(Gaussian(e_mean, e_sigma)); }
     /// Smear the relative energy loss with respect to the reference
     void smearXi(double xi_mean, double xi_sigma) { setXiSpectrum(Gaussian(xi_mean, xi_sigma)); }
+  };
+
+  /// Gun wrapped as a registered ("gun") particle generator: each event is made of one particle
+  /// \note The gun is accessible, to be configured (distributions, seed...), through gun()
+  class GunGenerator : public ParticleGenerator {
+  public:
+    /// \param[in] ref Reference particle
+    /// \param[in] seed Seed of the random number generator
+    explicit GunGenerator(const Reference& ref, std::uint64_t seed = 1) : gun_(ref, seed) {}
+    Particles generate() override { return Particles{gun_.shoot()}; }
+    Gun& gun() { return gun_; }
+
+  private:
+    Gun gun_;
   };
 }  // namespace hector::beam
 

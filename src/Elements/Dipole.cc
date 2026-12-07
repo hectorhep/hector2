@@ -18,6 +18,7 @@
 
 #include "Hector/Elements/Dipole.h"
 #include "Hector/Elements/Drift.h"
+#include "Hector/Elements/ElementsFactory.h"
 #include "Hector/Exception.h"
 #include "Hector/Utils/StateVector.h"
 
@@ -89,3 +90,6 @@ Matrix RectangularDipole::matrix(const LatticeContext& ctx, double eloss, double
 
   return mat;
 }
+
+REGISTER_MAGNETIC_ELEMENT("rdipole", RectangularDipole, "Rectangular dipole");
+REGISTER_MAGNETIC_ELEMENT("sdipole", SectorDipole, "Sector dipole");

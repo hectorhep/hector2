@@ -19,22 +19,65 @@
 #include <fstream>
 #include <sstream>
 
-#include "Hector/Apertures/Circular.h"
-#include "Hector/Apertures/Elliptic.h"
-#include "Hector/Apertures/RectElliptic.h"
-#include "Hector/Apertures/Rectangular.h"
-#include "Hector/Beamline.h"
-#include "Hector/Elements/Collimator.h"
-#include "Hector/Elements/Dipole.h"
-#include "Hector/Elements/Drift.h"
-#include "Hector/Elements/Kicker.h"
-#include "Hector/Elements/Quadrupole.h"
+#include "Hector/Apertures/ApertureFactory.h"
+#include "Hector/Elements/ElementsFactory.h"
 #include "Hector/Exception.h"
+#include "Hector/IO/BeamlineFactory.h"
 #include "Hector/IO/HBLFileHandler.h"
 #include "Hector/IO/HBLFileStructures.h"
 #include "Hector/Reference.h"
 
 using namespace hector::io;
+
+namespace {
+  /// Name of the registered module for a (stored) element type
+  std::string elementModule(const hector::element::Type& type) {
+    switch (type) {
+      case hector::element::aMarker:
+      case hector::element::aMonitor:
+      case hector::element::anInstrument:
+        return "marker";
+      case hector::element::aDrift:
+        return "drift";
+      case hector::element::aRectangularDipole:
+        return "rdipole";
+      case hector::element::aSectorDipole:
+        return "sdipole";
+      case hector::element::aVerticalQuadrupole:
+        return "vquadrupole";
+      case hector::element::anHorizontalQuadrupole:
+        return "hquadrupole";
+      case hector::element::aVerticalKicker:
+        return "vkicker";
+      case hector::element::anHorizontalKicker:
+        return "hkicker";
+      case hector::element::aRectangularCollimator:
+      case hector::element::anEllipticalCollimator:
+      case hector::element::aCircularCollimator:
+      case hector::element::aCollimator:
+        return "collimator";
+      default:
+        throw H_ERROR << "Invalid element type: " << (int)type << ".";
+    }
+  }
+  /// Name of the registered module for a (stored) aperture type
+  std::string apertureModule(const hector::aperture::Type& type) {
+    switch (type) {
+      case hector::aperture::aRectangularAperture:
+        return "rectangular";
+      case hector::aperture::anEllipticAperture:
+        return "elliptic";
+      case hector::aperture::aCircularAperture:
+        return "circular";
+      case hector::aperture::aRectEllipticAperture:
+        return "rect-elliptic";
+      case hector::aperture::aRectCircularAperture:
+        return "rect-circular";
+      default:
+        throw H_ERROR << "Invalid aperture type: " << (int)type << ".";
+    }
+  }
+}  // namespace
 
 HBL::HBL(const std::string& filename) : beamline_(new Beamline) { parse(filename); }
 
@@ -71,78 +114,23 @@ void HBL::parse(const std::string& filename) {
       H_INFO << "Retrieved a " << (element::Type)el.element_type << " element\n\t"
              << "with name " << el.element_name << "\n\tat s=" << el.element_s << " m\n\t"
              << "with length=" << el.element_length << " m (magnetic strength=" << el.element_magnetic_strength << ").";
-    switch ((element::Type)el.element_type) {
-      case element::aMarker:
-      case element::aMonitor:
-      case element::anInstrument:
-        elem = std::make_shared<element::Marker>(el.element_name, el.element_s, el.element_length);
-        break;
-      case element::aDrift:
-        elem = std::make_shared<element::Drift>(el.element_name, el.element_s, el.element_length);
-        break;
-      case element::aRectangularDipole:
-        elem = std::make_shared<element::RectangularDipole>(
-            el.element_name, el.element_s, el.element_length, el.element_magnetic_strength);
-        break;
-      case element::aSectorDipole:
-        elem = std::make_shared<element::SectorDipole>(
-            el.element_name, el.element_s, el.element_length, el.element_magnetic_strength);
-        break;
-      //case element::aGenericQuadrupole:
-      case element::aVerticalQuadrupole:
-        elem = std::make_shared<element::VerticalQuadrupole>(
-            el.element_name, el.element_s, el.element_length, el.element_magnetic_strength);
-        break;
-      case element::anHorizontalQuadrupole:
-        elem = std::make_shared<element::HorizontalQuadrupole>(
-            el.element_name, el.element_s, el.element_length, el.element_magnetic_strength);
-        break;
-      case element::aVerticalKicker:
-        elem = std::make_shared<element::VerticalKicker>(
-            el.element_name, el.element_s, el.element_length, el.element_magnetic_strength);
-        break;
-      case element::anHorizontalKicker:
-        elem = std::make_shared<element::HorizontalKicker>(
-            el.element_name, el.element_s, el.element_length, el.element_magnetic_strength);
-        break;
-      case element::aRectangularCollimator:
-      case element::anEllipticalCollimator:
-      case element::aCircularCollimator:
-      case element::aCollimator:
-        elem = std::make_shared<element::Collimator>(el.element_name, el.element_s, el.element_length);
-        break;
-      //case element::anEllipticalCollimator:
-      //case element::aCircularCollimator:
-      default:
-        throw H_ERROR << "Invalid element type: " << (int)el.element_type << ".";
-    }
-    switch ((aperture::Type)el.aperture_type) {
-      case aperture::anInvalidAperture:
-        break;
-      case aperture::aRectangularAperture:
-        elem->setAperture(std::make_shared<aperture::Rectangular>(
-            el.aperture_p1, el.aperture_p2, TwoVector(el.aperture_x, el.aperture_y)));
-        break;
-      case aperture::anEllipticAperture:
-        elem->setAperture(std::make_shared<aperture::Elliptic>(
-            el.aperture_p1, el.aperture_p2, TwoVector(el.aperture_x, el.aperture_y)));
-        break;
-      case aperture::aCircularAperture:
-        elem->setAperture(
-            std::make_shared<aperture::Circular>(el.aperture_p1, TwoVector(el.aperture_x, el.aperture_y)));
-        break;
-      case aperture::aRectEllipticAperture:
-        elem->setAperture(std::make_shared<aperture::RectElliptic>(
-            el.aperture_p1, el.aperture_p2, el.aperture_p3, el.aperture_p4, TwoVector(el.aperture_x, el.aperture_y)));
-        break;
-      case aperture::aRectCircularAperture:
-        elem->setAperture(std::make_shared<aperture::RectElliptic>(
-            el.aperture_p1, el.aperture_p2, el.aperture_p3, el.aperture_p3, TwoVector(el.aperture_x, el.aperture_y)));
-        break;
-      //case aperture::aRaceTrackAperture:
-      //case aperture::anOctagonalAperture:
-      default:
-        throw H_ERROR << "Invalid aperture type: " << (int)el.aperture_type << ".";
+    // the element and aperture shapes are built through their respective factories
+    elem = ElementsFactory::get().build(elementModule((element::Type)el.element_type),
+                                        std::string(el.element_name),
+                                        el.element_s,
+                                        el.element_length,
+                                        el.element_magnetic_strength);
+    if ((aperture::Type)el.aperture_type != aperture::anInvalidAperture) {
+      const auto type = (aperture::Type)el.aperture_type;
+      std::vector<double> shape{el.aperture_p1};
+      if (type != aperture::aCircularAperture)
+        shape.emplace_back(el.aperture_p2);
+      if (type == aperture::aRectEllipticAperture || type == aperture::aRectCircularAperture)
+        shape.emplace_back(el.aperture_p3);
+      if (type == aperture::aRectEllipticAperture)
+        shape.emplace_back(el.aperture_p4);
+      elem->setAperture(
+          AperturesFactory::get().build(apertureModule(type), shape, TwoVector(el.aperture_x, el.aperture_y)));
     }
     if (elem)
       beamline_->add(elem);
@@ -199,3 +187,11 @@ void HBL::write(const Beamline* bl, const std::string& filename) {
     }
   }
 }
+
+REGISTER_BEAMLINE_BUILDER(
+    "hbl",
+    [](const std::string& filename, const std::string&, const hector::LatticeContext&) {
+      HBL file(filename);
+      return std::make_unique<hector::Beamline>(*file.beamline());
+    },
+    "Hector binary lattice file");

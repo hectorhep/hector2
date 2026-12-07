@@ -17,6 +17,7 @@
  */
 
 #include "Hector/Elements/Drift.h"
+#include "Hector/Elements/ElementsFactory.h"
 #include "Hector/Utils/StateVector.h"
 
 using namespace hector;
@@ -35,3 +36,19 @@ Matrix Drift::genericMatrix(double length) {
   mat(StateVector::Y, StateVector::TY) = length;
   return mat;
 }
+
+REGISTER_ELEMENT("drift", Drift, "Field-free drift space");
+H_REGISTER_MODULE(
+    hector::ElementsFactory,
+    "monitor",
+    [](const std::string& n, double s, double l, double) -> std::unique_ptr<Element> {
+      return std::make_unique<Drift>(n, aMonitor, s, l);
+    },
+    "Monitor (treated as a drift)");
+H_REGISTER_MODULE(
+    hector::ElementsFactory,
+    "instrument",
+    [](const std::string& n, double s, double l, double) -> std::unique_ptr<Element> {
+      return std::make_unique<Drift>(n, anInstrument, s, l);
+    },
+    "Instrument (treated as a drift)");

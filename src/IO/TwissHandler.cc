@@ -22,18 +22,12 @@
 #include <ctime>
 #include <iostream>
 
-#include "Hector/Apertures/Circular.h"
-#include "Hector/Apertures/Elliptic.h"
-#include "Hector/Apertures/RectElliptic.h"
-#include "Hector/Apertures/Rectangular.h"
+#include "Hector/Apertures/ApertureFactory.h"
 #include "Hector/Beamline.h"
-#include "Hector/Elements/Collimator.h"
-#include "Hector/Elements/Dipole.h"
 #include "Hector/Elements/ElementFwd.h"
-#include "Hector/Elements/Kicker.h"
-#include "Hector/Elements/Marker.h"
-#include "Hector/Elements/Quadrupole.h"
+#include "Hector/Elements/ElementsFactory.h"
 #include "Hector/Exception.h"
+#include "Hector/IO/BeamlineFactory.h"
 #include "Hector/IO/TwissHandler.h"
 #include "Hector/Utils/String.h"
 
@@ -368,18 +362,16 @@ element::ElementPtr Twiss::parseElement(const ValuesCollection& values) {
   element::ElementPtr elem;
 
   try {
-    // create the element
+    // build the element through the elements factory
+    std::string module;
+    double strength = 0.;
     switch (elemtype) {
       case element::aGenericQuadrupole: {
         if (length <= 0.)
           throw H_ERROR << "Trying to add a quadrupole with invalid length (l=" << length << " m).";
-
         const double k1l = elem_map_floats.get("k1l");
-        const double mag_str_k = -k1l / length;
-        if (k1l > 0)
-          elem.reset(new element::HorizontalQuadrupole(name, s, length, mag_str_k));
-        else
-          elem.reset(new element::VerticalQuadrupole(name, s, length, mag_str_k));
+        module = k1l > 0 ? "hquadrupole" : "vquadrupole";
+        strength = -k1l / length;
       } break;
       case element::aRectangularDipole:
       case element::aSectorDipole: {
@@ -388,47 +380,43 @@ element::ElementPtr Twiss::parseElement(const ValuesCollection& values) {
           throw H_ERROR << "Trying to add a dipole with invalid length (l=" << length << " m).";
         if (k0l == 0.)
           throw H_ERROR << "Trying to add a dipole (" << name << ") with k0l=" << k0l << ".";
-
-        const double mag_strength = k0l / length;
-        //            std::cout << name << "|" << s << "|" << mag_strength << std::endl;
-        if (elemtype == element::aRectangularDipole)
-          elem.reset(new element::RectangularDipole(name, s, length, mag_strength));
-        if (elemtype == element::aSectorDipole)
-          elem.reset(new element::SectorDipole(name, s, length, mag_strength));
+        module = elemtype == element::aRectangularDipole ? "rdipole" : "sdipole";
+        strength = k0l / length;
       } break;
-      case element::anHorizontalKicker: {
-        const double hkick = elem_map_floats.get("hkick");
-        if (hkick == 0.)
+      case element::anHorizontalKicker:
+        strength = elem_map_floats.get("hkick");
+        if (strength == 0.)
           return 0;
-        elem.reset(new element::HorizontalKicker(name, s, length, hkick));
-      } break;
-      case element::aVerticalKicker: {
-        const double vkick = elem_map_floats.get("vkick");
-        if (vkick == 0.)
+        module = "hkicker";
+        break;
+      case element::aVerticalKicker:
+        strength = elem_map_floats.get("vkick");
+        if (strength == 0.)
           return 0;
-        elem.reset(new element::VerticalKicker(name, s, length, vkick));
-      } break;
+        module = "vkicker";
+        break;
       case element::aRectangularCollimator:
       case element::anEllipticalCollimator:
       case element::aCircularCollimator:
       case element::aCollimator:
-        elem.reset(new element::Collimator(name, s, length));
+        module = "collimator";
         break;
       case element::aMarker:
-        elem.reset(new element::Marker(name, s, length));
+        module = "marker";
         break;
       case element::anInstrument:
+        module = "instrument";
+        break;
       case element::aMonitor:
+        module = "monitor";
+        break;
       case element::aDrift:
-        elem.reset(new element::Drift(name, elemtype, s, length));
+        module = "drift";
         break;
-      default:
-        break;
+      default:  // element not handled: skip it
+        return elem;
     }
-
-    // did not successfully create and populate a new element
-    if (!elem)
-      return elem;
+    elem = ElementsFactory::get().build(module, name, s, length, strength);
 
     const TwoVector env_pos(elem_map_floats.get("x"), elem_map_floats.get("y"));
 
@@ -438,33 +426,37 @@ element::ElementPtr Twiss::parseElement(const ValuesCollection& values) {
 
     // associate the aperture type to the element
     if (elem_map_str.hasKey("apertype")) {
-      const std::string aper_type = lowercase(trim(elem_map_str.get("apertype")));
-      const aperture::Type apertype = findApertureTypeByApertype(aper_type);
-      const double aper_1 = elem_map_floats.get("aper_1");
+      const aperture::Type apertype = findApertureTypeByApertype(lowercase(trim(elem_map_str.get("apertype"))));
+      const double aper_1 = elem_map_floats.get("aper_1");  // MAD-X provides it in m
       const double aper_2 = elem_map_floats.get("aper_2");
-      // MAD-X provides it in m
+      std::string aper_module;
+      std::vector<double> shape;
       switch (apertype) {
         case aperture::aCircularAperture:
-          elem->setAperture(std::make_shared<aperture::Circular>(aper_1, env_pos));
+          aper_module = "circular";
+          shape = {aper_1};
           break;
         case aperture::aRectangularAperture:
-          elem->setAperture(std::make_shared<aperture::Rectangular>(aper_1, aper_2, env_pos));
+          aper_module = "rectangular";
+          shape = {aper_1, aper_2};
           break;
         case aperture::anEllipticAperture:
-          elem->setAperture(std::make_shared<aperture::Elliptic>(aper_1, aper_2, env_pos));
+          aper_module = "elliptic";
+          shape = {aper_1, aper_2};
           break;
-        case aperture::aRectEllipticAperture: {
-          const double aper_3 = elem_map_floats.get("aper_3");
-          const double aper_4 = elem_map_floats.get("aper_4");
-          elem->setAperture(std::make_shared<aperture::RectElliptic>(aper_1, aper_2, aper_3, aper_4, env_pos));
-        } break;
-        case aperture::aRectCircularAperture: {
-          const double aper_3 = elem_map_floats.get("aper_3");
-          elem->setAperture(std::make_shared<aperture::RectElliptic>(aper_1, aper_2, aper_3, aper_3, env_pos));
-        } break;
+        case aperture::aRectEllipticAperture:
+          aper_module = "rect-elliptic";
+          shape = {aper_1, aper_2, elem_map_floats.get("aper_3"), elem_map_floats.get("aper_4")};
+          break;
+        case aperture::aRectCircularAperture:
+          aper_module = "rect-circular";
+          shape = {aper_1, aper_2, elem_map_floats.get("aper_3")};
+          break;
         default:
           break;
       }
+      if (!aper_module.empty())
+        elem->setAperture(AperturesFactory::get().build(aper_module, shape, env_pos));
     }
 
   } catch (const Exception& e) {
@@ -570,3 +562,11 @@ namespace hector::io {
     return os;
   }
 }  // namespace hector::io
+
+REGISTER_BEAMLINE_BUILDER(
+    "twiss",
+    [](const std::string& filename, const std::string& ip, const LatticeContext& context) {
+      Twiss file(filename, ip, -1., 0., context);
+      return std::make_unique<Beamline>(*file.beamline());
+    },
+    "MAD-X/Xsuite Twiss table (the interaction point name is required)");

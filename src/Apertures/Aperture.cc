@@ -19,40 +19,44 @@
 #include <sstream>
 
 #include "Hector/Apertures/Aperture.h"
+#include "Hector/Apertures/ApertureFactory.h"
+#include "Hector/Exception.h"
 #include "Hector/Utils/String.h"
 
-namespace hector {
-  namespace aperture {
-    Aperture::Aperture(const Type& type, const TwoVector& pos, const Parameters& param)
-        : type_(type), pos_(pos), param_(param) {}
+using namespace hector::aperture;
 
-    Aperture::~Aperture() { param_.clear(); }
+Aperture::Aperture(const Type& type, const TwoVector& pos, const Parameters& param)
+    : type_(type), pos_(pos), param_(param) {}
 
-    const std::string Aperture::typeName() const {
-      std::ostringstream os;
-      os << type_;
-      return os.str();
-    }
+Aperture::~Aperture() { param_.clear(); }
 
-    bool Aperture::operator==(const Aperture& rhs) const {
-      if (type_ != rhs.type_)
-        return false;
-      if (pos_ != rhs.pos_)
-        return false;
-      if (param_ != rhs.param_)
-        return false;
-      return true;
-    }
-  }  // namespace aperture
+const std::string Aperture::typeName() const {
+  std::ostringstream os;
+  os << type_;
+  return os.str();
+}
 
-  std::ostream& operator<<(std::ostream& os, const aperture::Aperture& ap) {
-    os << ap.type() << format(" (param. (%.3f, %.3f, %.3f, %.3f),", ap.p(0), ap.p(1), ap.p(2), ap.p(3)) << " center at "
-       << ap.position() << ")";
-    return os;
+bool Aperture::operator==(const Aperture& rhs) const {
+  if (type_ != rhs.type_)
+    return false;
+  if (pos_ != rhs.pos_)
+    return false;
+  if (param_ != rhs.param_)
+    return false;
+  return true;
+}
+
+namespace hector::aperture {
+  std::ostream& operator<<(std::ostream& os, const Aperture& ap) {
+    return os << ap.type() << format(" (param. (%.3f, %.3f, %.3f, %.3f),", ap.p(0), ap.p(1), ap.p(2), ap.p(3))
+              << " center at " << ap.position() << ")";
   }
 
-  std::ostream& operator<<(std::ostream& os, const aperture::Aperture* ap) {
-    os << *(ap);
-    return os;
+  std::ostream& operator<<(std::ostream& os, const Aperture* ap) { return os << *ap; }
+
+  void checkParameters(const std::string& name, const std::vector<double>& params, size_t expected) {
+    if (params.size() != expected)
+      throw H_ERROR << "Aperture \"" << name << "\" expects " << expected << " shape parameter(s), got "
+                    << params.size() << ".";
   }
-}  // namespace hector
+}  // namespace hector::aperture
