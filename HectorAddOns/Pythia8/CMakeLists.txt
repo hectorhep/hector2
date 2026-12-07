@@ -11,5 +11,6 @@ hector_build(HectorPythia8 SOURCES *.cc
     EXT_LIBS ${PYTHIA8} dl HectorROOT
     EXT_HEADERS ${PYTHIA8_INCLUDE}
     TESTS test/*.cc
+    UTILS utils/*.cc
     OPTIONS "-Wno-misleading-indentation"
     INSTALL_COMPONENT pythia8)
