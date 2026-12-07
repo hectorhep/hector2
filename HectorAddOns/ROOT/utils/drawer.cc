@@ -269,8 +269,9 @@ int main(int argc, char* argv[]) {
         TGraphErrors g_mean = mean_trajectory(*plt.gr[j]);
         g_mean.SetLineColor(colours.at(j));
         g_mean.SetFillColorAlpha(colours.at(j), 0.33);
-        if (show_paths)
-          mg[i]->Add(plt.gr[j]);
+        if (show_paths)  // TMultiGraph::Add() only accepts a TGraph: copy the individual paths
+          for (auto* path : *plt.gr[j]->GetListOfGraphs())
+            mg[i]->Add(static_cast<TGraph*>(path->Clone()));
         mg[i]->Add((TGraph*)g_mean.Clone());
       }
       mg[i]->Draw("a2");
