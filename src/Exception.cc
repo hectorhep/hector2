@@ -16,25 +16,69 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <cstdlib>  // exit()
 #include <iomanip>
 #include <iostream>
+#include <mutex>
 
 #include "Hector/Exception.h"
 #include "Hector/Parameters.h"
 #include "Hector/Utils/String.h"
 
 namespace hector {
+  namespace {
+    /// Plain-text name of an exception type
+    const char* typeName(ExceptionType type) {
+      switch (type) {
+        case ExceptionType::debug:
+          return "debug";
+        case ExceptionType::info:
+          return "info";
+        case ExceptionType::warning:
+          return "warning";
+        case ExceptionType::fatal:
+          return "fatal";
+        case ExceptionType::undefined:
+        default:
+          return "undefined";
+      }
+    }
+    /// Serialise the output of concurrent threads
+    std::mutex& outputMutex() {
+      static std::mutex mutex;
+      return mutex;
+    }
+  }  // namespace
+
   Exception::Exception(const std::string& from, ExceptionType type, int id)
-      : from_(from), type_(type), error_num_(id) {}
+      : from_(from), type_(type), error_num_(id), log_on_destruction_(true) {}
 
   Exception::Exception(const Exception& rhs)
-      : message_(rhs.message_.str()), from_(rhs.from_), type_(rhs.type_), error_num_(rhs.error_num_) {}
+      // std::ios_base::ate: further messages are appended to the copied one instead of overwriting it
+      : message_(rhs.message_.str(), std::ios_base::out | std::ios_base::ate),
+        from_(rhs.from_),
+        type_(rhs.type_),
+        error_num_(rhs.error_num_),
+        log_on_destruction_(false) {
+    rhs.log_on_destruction_ = false;  // the message now lives in the copy (e.g. the thrown object)
+  }
 
   Exception::~Exception() noexcept {
-    dump(std::cerr);
-    if (type_ == ExceptionType::fatal)
-      exit(error_num_);  // we stop the execution of this process on fatal exception
+    // never exit() nor throw from a destructor: a library must not terminate its host process
+    if (!log_on_destruction_)
+      return;
+    try {
+      dump(std::cerr);
+    } catch (...) {
+    }
+  }
+
+  const char* Exception::what() const noexcept {
+    try {
+      what_ = message_.str();
+      return what_.c_str();
+    } catch (...) {
+      return "hector::Exception";
+    }
   }
 
   const std::string Exception::typeString() const {
@@ -56,31 +100,33 @@ namespace hector {
   void Exception::dump(std::ostream& os) const {
     if (type_ < Parameters::get().loggingThreshold())
       return;
-    os << typeString();
+    std::ostringstream out;
+    out << typeString();
     switch (type_) {
       case ExceptionType::info:
-        os << "\t" << message_.str() << "\n";
+        out << "\t" << message_.str() << "\n";
         break;
       case ExceptionType::debug:
       case ExceptionType::warning:
-        os << " " << colourise(from_, Colour::reset, Modifier::underline) << "\n\t" << message_.str() << "\n";
+        out << " " << colourise(from_, Colour::reset, Modifier::underline) << "\n\t" << message_.str() << "\n";
         break;
       case ExceptionType::undefined:
       case ExceptionType::fatal: {
         const std::string sep(80, '-');
-        os << sep << "\n"
-           << " occurred at " << now() << "\n";
+        out << sep << "\n"
+            << " occurred at " << now() << "\n";
         if (!from_.empty())
-          os << "  raised by: " << colourise(from_, Colour::reset, Modifier::underline) << "\n";
+          out << "  raised by: " << colourise(from_, Colour::reset, Modifier::underline) << "\n";
         if (errorNumber() != 0)
-          os << "  error #" << error_num_ << "\n";
-        os << "\n" << message_.str() << "\n" << sep << "\n";
+          out << "  error #" << error_num_ << "\n";
+        out << "\n" << message_.str() << "\n" << sep << "\n";
       } break;
     }
-    os << std::flush;
+    std::lock_guard<std::mutex> lock(outputMutex());
+    os << out.str() << std::flush;
   }
 
   const std::string Exception::oneLine() const {
-    return format("[%s] ::: %s ::: %s", type_, from_.c_str(), message_.str().c_str());
+    return std::string("[") + typeName(type_) + "] ::: " + from_ + " ::: " + message_.str();
   }
 }  // namespace hector

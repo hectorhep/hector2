@@ -19,9 +19,12 @@
 #ifndef Hector_Exception_h
 #define Hector_Exception_h
 
+#include <exception>
 #include <iosfwd>
 #include <sstream>
 #include <string>
+#include <type_traits>
+#include <utility>
 
 #include "Hector/ExceptionType.h"
 
@@ -43,24 +46,16 @@ namespace hector {
     /// Copy constructor
     Exception(const Exception& rhs);
 
-    /// Destruct the exception (and terminate the program execution if fatal)
+    /// Destruct the exception (logs the message if it was used as a logger and never thrown/copied)
     ~Exception() noexcept override;
 
-    //----- Overloaded stream operators
-
-    /// Generic templated message feeder operator
+    /// Append any streamable object to the message
     template <typename T>
-    inline friend const Exception& operator<<(const Exception& exc, T var) {
-      Exception& nc_except = const_cast<Exception&>(exc);
-      nc_except.message_ << var;
-      return exc;
+    inline void append(const T& var) {
+      message_ << var;
     }
-    /// Pipe modifier operator
-    inline friend const Exception& operator<<(const Exception& exc, std::ios_base& (*f)(std::ios_base&)) {
-      Exception& nc_except = const_cast<Exception&>(exc);
-      f(nc_except.message_);
-      return exc;
-    }
+    /// Apply a stream modifier (std::hex, ...) to the message
+    inline void append(std::ios_base& (*f)(std::ios_base&)) { f(message_); }
 
     /// Lambda function handler
     template <typename T>
@@ -68,6 +63,9 @@ namespace hector {
       lam(*this);
       return *this;
     }
+
+    /// Message carried by this exception (valid as long as the exception is alive and unmodified)
+    const char* what() const noexcept override;
 
     /// Method/function that raised the exception
     inline const std::string from() const { return from_; }
@@ -90,7 +88,29 @@ namespace hector {
     std::string from_;
     ExceptionType type_;
     int error_num_;
+    /// Is this object responsible for logging its message when destroyed?
+    mutable bool log_on_destruction_;
+    /// Storage for what()
+    mutable std::string what_;
   };
+
+  //----- Stream operators. They preserve the (derived) type of the exception, so that
+  //      `throw MyException(...) << "..."` is not sliced to hector::Exception.
+
+  /// Generic message feeder operator
+  template <typename E,
+            typename T,
+            typename = std::enable_if_t<std::is_base_of<Exception, std::remove_reference_t<E> >::value> >
+  inline E&& operator<<(E&& exc, const T& var) {
+    exc.append(var);
+    return std::forward<E>(exc);
+  }
+  /// Pipe modifier operator
+  template <typename E, typename = std::enable_if_t<std::is_base_of<Exception, std::remove_reference_t<E> >::value> >
+  inline E&& operator<<(E&& exc, std::ios_base& (*f)(std::ios_base&)) {
+    exc.append(f);
+    return std::forward<E>(exc);
+  }
 }  // namespace hector
 
 #endif
