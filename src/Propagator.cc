@@ -81,7 +81,7 @@ namespace hector {
           continue;
 
         const auto& aper = prev_elem->aperture();
-        if (!aper || aper->type() != aperture::anInvalidAperture)
+        if (!aper || aper->type() == aperture::anInvalidAperture)
           continue;
 
         const TwoVector pos_prev_elem(part.stateVectorAt(prev_elem->s()).position());
@@ -132,12 +132,13 @@ namespace hector {
                                                   double eloss,
                                                   int qp) const {
     try {
-      //const StateVector shift( elem->relativePosition(), elem->angles(), 0., 0. );
-      //const StateVector shift( elem->relativePosition(), TwoVector(), 0., 0. );
-      const StateVector shift(TwoVector(), TwoVector(), 0., 0.);
-      const Vector prop =
-          elem->matrix(eloss, ini_pos.stateVector().m(), qp) * (ini_pos.stateVector().vector() - shift.vector()) +
-          shift.vector();
+      // Element misalignment (transverse offset/axis tilt wrt reference trajectory)
+      const TwoVector offset = elem->position(), tilt = elem->angles();
+      const StateVector shift_in(offset, tilt, 0., 0.);
+      const StateVector shift_out(offset + elem->length() * tilt, tilt, 0., 0.);
+      Vector prop = elem->matrix(eloss, ini_pos.stateVector().m(), qp) *
+                        (ini_pos.stateVector().vector() - shift_in.vector()) +
+                    shift_out.vector();
 
       if (Parameters::get().loggingThreshold() >= ExceptionType::debug)
         H_DEBUG << "Propagating particle of mass " << ini_pos.stateVector().m() << " GeV"
