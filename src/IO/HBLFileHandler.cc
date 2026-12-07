@@ -34,9 +34,11 @@ namespace {
   std::string elementModule(const hector::element::Type& type) {
     switch (type) {
       case hector::element::aMarker:
-      case hector::element::aMonitor:
-      case hector::element::anInstrument:
         return "marker";
+      case hector::element::aMonitor:
+        return "monitor";
+      case hector::element::anInstrument:
+        return "instrument";
       case hector::element::aDrift:
         return "drift";
       case hector::element::aRectangularDipole:
