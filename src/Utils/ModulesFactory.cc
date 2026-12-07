@@ -38,6 +38,12 @@ namespace hector {
 #include "Hector/Utils/ParticleGenerator.h"
 
 namespace hector {
+  template <typename T, typename... Args>
+  ModulesFactory<T, Args...>& ModulesFactory<T, Args...>::get() {
+    static ModulesFactory instance;
+    return instance;
+  }
+
   template class ModulesFactory<aperture::Aperture, const std::vector<double>&, const TwoVector&>;
   template class ModulesFactory<element::Element, const std::string&, double, double, double>;
   template class ModulesFactory<Beamline, const std::string&, const std::string&, const LatticeContext&>;

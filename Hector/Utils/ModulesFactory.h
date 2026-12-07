@@ -48,10 +48,10 @@ namespace hector {
     typedef std::function<Ptr(Args...)> Builder;  ///< Module builder
 
     /// Retrieve the unique registry for this base class and builder signature
-    static ModulesFactory& get() {
-      static ModulesFactory instance;
-      return instance;
-    }
+    /// \note Defined out of line (see src/Utils/ModulesFactory.cc), in the library only: an inline definition could be
+    ///       inlined in a shared object compiled with hidden visibility (e.g. the Python module), which would then use
+    ///       its own, empty, copy of the registry. A new factory needs an explicit instantiation in that file.
+    static ModulesFactory& get();
 
     /// Register a new module
     /// \param[in] name Unique (case-sensitive) name of the module
