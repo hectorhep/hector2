@@ -44,8 +44,8 @@ namespace hector {
     const element::ElementPtr& stoppingElement() const { return elem_; }
 
   private:
-    /// Beamline element that stopped the particle
-    const element::ElementPtr& elem_;
+    /// Beamline element that stopped the particle (owned: a reference would dangle once the thrower's scope is left)
+    element::ElementPtr elem_;
   };
 }  // namespace hector
 
