@@ -70,7 +70,8 @@ namespace hector {
 
   std::string now(const std::string& fmt) {
     auto now = std::time(nullptr);
-    auto tm = *std::localtime(&now);
+    std::tm tm;
+    localtime_r(&now, &tm);
     char out_str[50];
     strftime(out_str, 50, fmt.c_str(), &tm);
     return std::string(out_str);
