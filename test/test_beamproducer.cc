@@ -1,6 +1,6 @@
 /*
  *  Hector: a beamline propagation tool
- *  Copyright (C) 2016-2023  Laurent Forthomme
+ *  Copyright (C) 2016-2026  Laurent Forthomme
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -18,6 +18,7 @@
 
 #include <iostream>
 
+#include "Hector/Parameters.h"
 #include "Hector/Utils/ArgsParser.h"
 #include "Hector/Utils/BeamProducer.h"
 
@@ -36,12 +37,13 @@ int main(int argc, char* argv[]) {
                          {"max-xi", "maximal particle momentum loss", 0.1, &max_xi},
                      });
 
-  //hector::beam::gaussianParticleGun gun( 6000., 6500. );
-  hector::beam::Xiscanner gun(num_particles, min_xi, max_xi);
+  //hector::beam::gaussianParticleGun gun(6000., 6500.);
+  const hector::Parameters params;  // default beam
+  hector::beam::Xiscanner gun(params, num_particles, min_xi, max_xi);
   for (unsigned short i = 0; i < num_particles; ++i) {
     hector::Particle p = gun.shoot();
     //p.dump();
-    cout << p.firstStateVector().xi() << endl;
+    cout << p.firstStateVector().xi(params.beamEnergy()) << endl;
   }
 
   return 0;

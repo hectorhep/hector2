@@ -16,11 +16,30 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <cmath>
+
+#include "Hector/Exception.h"
 #include "Hector/Parameters.h"
 
-namespace hector {
-  Parameters& Parameters::get() {
-    static Parameters params;
-    return params;
-  }
-}  // namespace hector
+using namespace hector;
+
+void Parameters::setBeamEnergy(float be) {
+  if (!std::isfinite(be) || be <= 0.f)
+    throw H_ERROR << "Invalid beam energy: " << be << " GeV. It must be finite and strictly positive.";
+  beam_energy_ = be;
+}
+
+void Parameters::setBeamParticlesMass(float m) {
+  if (!std::isfinite(m) || m < 0.f)
+    throw H_ERROR << "Invalid beam particles mass: " << m << " GeV/c2. It must be finite and positive.";
+  beam_particles_mass_ = m;
+}
+
+void Parameters::setBeamParticlesCharge(int q) { beam_particles_charge_ = q; }
+
+void Parameters::validate() const {
+  // the individual values are checked by their setter, the energy-mass relation requires the full set
+  if (beam_energy_ < beam_particles_mass_)
+    throw H_ERROR << "Inconsistent beam: the energy (" << beam_energy_ << " GeV) is below the particles mass ("
+                  << beam_particles_mass_ << " GeV/c2).";
+}

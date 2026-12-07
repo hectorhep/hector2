@@ -1,6 +1,6 @@
 /*
  *  Hector: a beamline propagation tool
- *  Copyright (C) 2016-2023  Laurent Forthomme
+ *  Copyright (C) 2016-2026  Laurent Forthomme
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -24,6 +24,10 @@
 
 #include "Hector/Elements/ElementFwd.h"
 #include "Hector/Elements/Marker.h"
+
+namespace hector {
+  class Parameters;
+}  // namespace hector
 
 namespace hector {
   /// A beamline, or collection of optics elements
@@ -56,6 +60,11 @@ namespace hector {
     void setInteractionPoint(const element::ElementPtr& ip) { ip_ = ip; }
     /// Retrieve the position of the interaction point
     const element::ElementPtr& interactionPoint() const { return ip_; }
+
+    /// Are the overlapping elements split when added (true), or do they raise an error (false)?
+    bool correctOverlaps() const { return correct_overlaps_; }
+    /// Set whether the overlapping elements are split when added, or raise an error
+    void setCorrectOverlaps(bool correct) { correct_overlaps_ = correct; }
 
     /// Add a new element in the beamline
     /// \param[in] elem Element to be copied and added to the beamline
@@ -110,13 +119,15 @@ namespace hector {
     void tiltElementsAfter(double s, const TwoVector& offset);
 
     /// Total propagation matrix of all combined beamline elements
-    Matrix matrix(double eloss, double mp = -1., int qp = 0) const;
+    Matrix matrix(const Parameters& params, double eloss, double mp = -1., int qp = 0) const;
 
   private:
     /// Copy the list of elements from one beamline to this one
     void setElements(const Beamline& moth_bl);
     /// Beamline maximal length (in m)
     double max_length_;
+    /// Are the overlapping elements split when added?
+    bool correct_overlaps_{true};
     /// Pointer to the interaction point
     element::ElementPtr ip_;
 

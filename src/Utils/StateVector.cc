@@ -1,6 +1,6 @@
 /*
  *  Hector: a beamline propagation tool
- *  Copyright (C) 2016-2023  Laurent Forthomme
+ *  Copyright (C) 2016-2026  Laurent Forthomme
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -17,94 +17,90 @@
  */
 
 #include "Hector/Exception.h"
-#include "Hector/Parameters.h"
 #include "Hector/Utils/Kinematics.h"
 #include "Hector/Utils/StateVector.h"
 #include "Hector/Utils/String.h"
 
-namespace hector {
-  StateVector::StateVector() : Vector(Vector::Zero(6)), m_(0.) {
-    (*this)[K] = 1.;
-    (*this)[E] = Parameters::get().beamEnergy();
-  }
+using namespace hector;
 
-  StateVector::StateVector(const Vector& vec, double mass) : Vector(vec), m_(mass) {}
+StateVector::StateVector() : Vector(Vector::Zero(6)), m_(0.) { (*this)[K] = 1.; }
 
-  StateVector::StateVector(const LorentzVector& mom, const TwoVector& pos) : Vector(6, 1), m_(mom.m()) {
-    setPosition(pos);
-    setMomentum(mom);
-    (*this)[K] = 1.;
-  }
+StateVector::StateVector(const Vector& vec, double mass) : Vector(vec), m_(mass) {}
 
-  StateVector::StateVector(const TwoVector& pos, const TwoVector& ang, double energy, double kick)
-      : Vector(6, 1), m_(0.) {
-    setPosition(pos);
-    setAngles(ang);
-    if (energy < 0.)
-      energy = Parameters::get().beamEnergy();
-    setEnergy(energy);
-    setKick(kick);
-  }
+StateVector::StateVector(const LorentzVector& mom, const TwoVector& pos) : Vector(6, 1), m_(mom.m()) {
+  setPosition(pos);
+  setMomentum(mom);
+  (*this)[K] = 1.;
+}
 
-  void StateVector::setXi(double xi) { setEnergy(xi_to_e(xi)); }
+StateVector::StateVector(const TwoVector& pos, const TwoVector& ang, double energy, double kick)
+    : Vector(6, 1), m_(0.) {
+  setPosition(pos);
+  setAngles(ang);
+  setEnergy(energy);
+  setKick(kick);
+}
 
-  double StateVector::xi() const { return e_to_xi(energy()); }
+void StateVector::setXi(double xi, double e0) { setEnergy(xi_to_e(xi, e0)); }
 
-  void StateVector::setPosition(double x, double y) {
-    // store in m
-    (*this)[X] = x;
-    (*this)[Y] = y;
-  }
+double StateVector::xi(double e0) const { return e_to_xi(energy(), e0); }
 
-  TwoVector StateVector::position() const {
-    // return in m
-    return TwoVector((*this)[X], (*this)[Y]);
-  }
+void StateVector::setPosition(double x, double y) {
+  // store in m
+  (*this)[X] = x;
+  (*this)[Y] = y;
+}
 
-  void StateVector::setAngles(double tx, double ty) {
-    (*this)[TX] = tx;
-    (*this)[TY] = ty;
-  }
+TwoVector StateVector::position() const {
+  // return in m
+  return TwoVector((*this)[X], (*this)[Y]);
+}
 
-  TwoVector StateVector::angles() const {
-    // return in rad
-    return TwoVector((*this)[TX], (*this)[TY]);
-  }
+void StateVector::setAngles(double tx, double ty) {
+  (*this)[TX] = tx;
+  (*this)[TY] = ty;
+}
 
-  void StateVector::setMomentum(const LorentzVector& mom) {
-    setAngles(mom.x() / mom.z(), mom.y() / mom.z());
-    setEnergy(mom.w());
-    m_ = mom.m();
-  }
+TwoVector StateVector::angles() const {
+  // return in rad
+  return TwoVector((*this)[TX], (*this)[TY]);
+}
 
-  void StateVector::addMomentum(const LorentzVector& mom) {
-    setAngles(angles() + TwoVector(mom.x() / mom.z(), mom.y() / mom.z()));
-    (*this)[E] = mom.w();
-    m_ = mom.m();
-  }
+void StateVector::setMomentum(const LorentzVector& mom) {
+  setAngles(mom.x() / mom.z(), mom.y() / mom.z());
+  setEnergy(mom.w());
+  m_ = mom.m();
+}
 
-  LorentzVector StateVector::momentum() const {
-    const TwoVector tan_ang(math::tan2(angles()));
-    const double pz = std::sqrt((energy() * energy() - m_ * m_) / (1. + std::pow(tan_ang.norm(), 2))),
-                 px = pz * tan_ang.x(), py = pz * tan_ang.y();
-    return LorentzVector(px, py, pz, energy());
-  }
+void StateVector::addMomentum(const LorentzVector& mom) {
+  setAngles(angles() + TwoVector(mom.x() / mom.z(), mom.y() / mom.z()));
+  (*this)[E] = mom.w();
+  m_ = mom.m();
+}
 
-  void StateVector::setM(double mass) {
-    if (mass != momentum().m()) {
-      m_ = mass;
-      if (momentum().norm() != 0.)
-        (*this)[E] = std::hypot(momentum().norm(), m_);  // match the energy accordingly
-      else {
-        const int sign = 1;  //FIXME
-        setMomentum(LorentzVector(
-            0., 0., sign * std::sqrt(energy() * energy() - m_ * m_), energy()));  // longitudinal momentum only
-      }
-      return;
-    }
+LorentzVector StateVector::momentum() const {
+  const TwoVector tan_ang(math::tan2(angles()));
+  const double pz = std::sqrt((energy() * energy() - m_ * m_) / (1. + std::pow(tan_ang.norm(), 2))),
+               px = pz * tan_ang.x(), py = pz * tan_ang.y();
+  return LorentzVector(px, py, pz, energy());
+}
+
+void StateVector::setM(double mass) {
+  if (mass != momentum().m()) {
     m_ = mass;
+    if (momentum().norm() != 0.)
+      (*this)[E] = std::hypot(momentum().norm(), m_);  // match the energy accordingly
+    else {
+      const int sign = 1;  //FIXME
+      setMomentum(LorentzVector(
+          0., 0., sign * std::sqrt(energy() * energy() - m_ * m_), energy()));  // longitudinal momentum only
+    }
+    return;
   }
+  m_ = mass;
+}
 
+namespace hector {
   /// Human-readable printout of a state vector
   std::ostream& operator<<(std::ostream& os, const StateVector& vec) {
     return os << format("{ x = % 6.4e m, x' = % 6.3e rad, y = % 6.4e m, y' = % 6.3e rad, k = % 3.1f, E = %6.3e GeV }",

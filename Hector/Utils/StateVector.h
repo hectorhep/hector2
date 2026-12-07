@@ -1,6 +1,6 @@
 /*
  *  Hector: a beamline propagation tool
- *  Copyright (C) 2016-2023  Laurent Forthomme
+ *  Copyright (C) 2016-2026  Laurent Forthomme
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -35,14 +35,17 @@ namespace hector {
     /// Build a state using a 6-component vector and a particle mass
     /// \param[in] vec A 6-component vector
     /// \param[in] mass Particle mass (GeV)
-    StateVector(const Vector& vec, double mass);
+    explicit StateVector(const Vector& vec, double mass);
     /// Build a state using a particle kinematics and position
     /// \param[in] mom Four-momentum of the particle (GeV)
     /// \param[in] pos x-y position of the particle (m)
-    StateVector(const LorentzVector& mom, const TwoVector& pos = TwoVector());
+    explicit StateVector(const LorentzVector& mom, const TwoVector& pos = TwoVector());
     /// Build a state vector using the particle's position and its angle
-    StateVector(const TwoVector& pos, const TwoVector& ang, double energy = -1., double kick = 1.);
+    explicit StateVector(const TwoVector& pos, const TwoVector& ang, double energy, double kick = 1.);
     ~StateVector() {}
+
+    /// Human-readable printout of the state vector
+    friend std::ostream& operator<<(std::ostream&, const StateVector&);
 
     /// Get the 6-vector associated to this state
     const Vector& vector() const { return *this; }
@@ -52,9 +55,12 @@ namespace hector {
     /// Particle energy (in GeV)
     double energy() const { return (*this)[E]; }
     /// Set the energy loss \f$ \xi \f$
-    void setXi(double xi);
+    /// \param[in] xi Relative energy loss
+    /// \param[in] e0 Reference (beam) energy, in GeV
+    void setXi(double xi, double e0);
     /// Energy loss \f$ \xi \f$
-    double xi() const;
+    /// \param[in] e0 Reference (beam) energy, in GeV
+    double xi(double e0) const;
     /// Set the particle kick
     void setKick(double kick) { (*this)[K] = kick; }
     /// Particle kick
@@ -104,8 +110,6 @@ namespace hector {
   private:
     double m_;
   };
-  /// Human-readable printout of the state vector
-  std::ostream& operator<<(std::ostream&, const StateVector&);
 }  // namespace hector
 
 #endif

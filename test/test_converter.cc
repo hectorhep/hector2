@@ -1,6 +1,6 @@
 /*
  *  Hector: a beamline propagation tool
- *  Copyright (C) 2016-2023  Laurent Forthomme
+ *  Copyright (C) 2016-2026  Laurent Forthomme
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -16,6 +16,8 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <iostream>
+
 #include "Hector/Beamline.h"
 #include "Hector/IO/HBLFileHandler.h"
 #include "Hector/IO/TwissHandler.h"
@@ -24,6 +26,10 @@
 using namespace std;
 
 int main(int argc, char* argv[]) {
+  if (argc < 2) {  // needs a Twiss file: skipped by CTest (SKIP_RETURN_CODE) unless one is provided
+    cerr << "Usage: " << argv[0] << " --twiss-file <file> [--ip-name IP5] [--max-s 250.] [--output output.hbl]\n";
+    return 77;
+  }
   string twiss_file, interaction_point, output_file;
   double max_s;
   hector::ArgsParser(argc,

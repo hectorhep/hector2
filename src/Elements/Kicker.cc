@@ -1,6 +1,6 @@
 /*
  *  Hector: a beamline propagation tool
- *  Copyright (C) 2016-2023  Laurent Forthomme
+ *  Copyright (C) 2016-2026  Laurent Forthomme
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -21,36 +21,35 @@
 #include "Hector/Parameters.h"
 #include "Hector/Utils/StateVector.h"
 
-namespace hector {
-  namespace element {
-    Matrix HorizontalKicker::matrix(double eloss, double mp, int qp) const {
-      Matrix mat = Drift::genericMatrix(length_);
+using namespace hector;
+using namespace hector::element;
 
-      if (!Parameters::get().enableKickers())
-        return mat;
+Matrix HorizontalKicker::matrix(const Parameters& params, double eloss, double mp, int qp) const {
+  Matrix mat = Drift::genericMatrix(length_);
 
-      const double ke = -fieldStrength(eloss, mp, qp);
-      if (ke == 0.)
-        return mat;
+  if (!params.enableKickers())
+    return mat;
 
-      mat(StateVector::X, StateVector::K) = length_ * tan(ke) * 0.5;
-      mat(StateVector::TX, StateVector::K) = ke;
-      return mat;
-    }
+  const double ke = -fieldStrength(params, eloss, mp, qp);
+  if (ke == 0.)
+    return mat;
 
-    Matrix VerticalKicker::matrix(double eloss, double mp, int qp) const {
-      Matrix mat = Drift::genericMatrix(length_);
+  mat(StateVector::X, StateVector::K) = length_ * tan(ke) * 0.5;
+  mat(StateVector::TX, StateVector::K) = ke;
+  return mat;
+}
 
-      if (!Parameters::get().enableKickers())
-        return mat;
+Matrix VerticalKicker::matrix(const Parameters& params, double eloss, double mp, int qp) const {
+  Matrix mat = Drift::genericMatrix(length_);
 
-      const double ke = -fieldStrength(eloss, mp, qp);
-      if (ke == 0.)
-        return mat;
+  if (!params.enableKickers())
+    return mat;
 
-      mat(StateVector::Y, StateVector::K) = length_ * tan(ke) * 0.5;
-      mat(StateVector::TY, StateVector::K) = ke;
-      return mat;
-    }
-  }  // namespace element
-}  // namespace hector
+  const double ke = -fieldStrength(params, eloss, mp, qp);
+  if (ke == 0.)
+    return mat;
+
+  mat(StateVector::Y, StateVector::K) = length_ * tan(ke) * 0.5;
+  mat(StateVector::TY, StateVector::K) = ke;
+  return mat;
+}

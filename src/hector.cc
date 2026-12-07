@@ -1,6 +1,6 @@
 /*
  *  Hector: a beamline propagation tool
- *  Copyright (C) 2016-2023  Laurent Forthomme
+ *  Copyright (C) 2016-2026  Laurent Forthomme
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -46,6 +46,7 @@ int main(int argc, char* argv[]) {
                      });
 
   hector::io::Twiss parser(twiss_file.c_str(), ip.c_str(), max_s, min_s);
+  const auto& params = parser.parameters();  // defaults, completed by the beam properties of the Twiss file
   parser.printInfo();
   H_INFO.log([&](auto& log) {
     log << "\n"
@@ -71,15 +72,15 @@ int main(int argc, char* argv[]) {
   //parser.beamline()->dump();
 
   H_INFO << "beamline matrix at s = " << max_s
-         << " m: " << parser.beamline()->matrix(0., hector::Parameters::get().beamParticlesMass(), +1);
+         << " m: " << parser.beamline()->matrix(params, 0., params.beamParticlesMass(), +1);
 
   if (shoot) {
-    hector::Propagator prop(parser.beamline());
+    hector::Propagator prop(parser.beamline(), params);
     //parser.beamline()->dump();
 
-    hector::beam::GaussianParticleGun gun;
-    gun.smearEnergy(hector::Parameters::get().beamEnergy(), hector::Parameters::get().beamEnergy() * 0.);
-    //hector::beam::TXscanner gun(num_part, hector::Parameters::get().beamEnergy(), 0., 1.);
+    hector::beam::GaussianParticleGun gun(params);
+    gun.smearEnergy(params.beamEnergy(), params.beamEnergy() * 0.);
+    //hector::beam::TXscanner gun(num_part, params.beamEnergy(), 0., 1.);
     map<string, unsigned int> stopping_elements;
     for (unsigned int i = 0; i < num_part; ++i) {
       hector::Particle p = gun.shoot();

@@ -13,12 +13,11 @@ parser = hector.Twissparser('data/twiss/twiss_2016-prels2_ir5b1_6p5tev.tfs', 'IP
 #for elem in parser.beamline().elements():
 #    print elem.s, elem.name
 coll = parser.beamline.getElement('TANC.4R5')
-print coll, coll.aperture.position, coll.matrix(0.)
+params = parser.parameters
+print coll, coll.aperture.position, coll.matrix(params, 0.)
 
 #exit(0)
-prop = hector.Propagator(parser.beamline)
-
-params = hector.Parameters.get()
+prop = hector.Propagator(parser.beamline, params)
 
 ### particles generation
 
@@ -29,7 +28,7 @@ h_numelems = TH1D('num_elems', ';Number of elements before particle is stopped',
 sv = hector.StateVector()
 p_energy = params.beamEnergy*0.9
 #gun = hector.GaussianParticleGun({'Emin': 6400., 'Emax': 6500., 'Txmax': 10.e-6, 'Tymax': 10.e-6})
-gun = hector.GaussianParticleGun({'Emin':p_energy, 'Emax':p_energy, 'q': 1, 'm': params.beamParticlesMass})
+gun = hector.GaussianParticleGun(params)  # beam properties come from the parameters
 gun.smearX(0., 10.e-6)
 gun.smearY(0., 10.e-6)
 gun.smearTx(191.541e-6, 20.e-6)

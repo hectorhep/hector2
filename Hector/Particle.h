@@ -1,6 +1,6 @@
 /*
  *  Hector: a beamline propagation tool
- *  Copyright (C) 2016-2023  Laurent Forthomme
+ *  Copyright (C) 2016-2026  Laurent Forthomme
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -60,7 +60,7 @@ namespace hector {
     /// \param[in] mom Initial 4-momentum
     /// \param[in] charge Electric charge (in units of e)
     /// \param[in] pdgid PDG id
-    Particle(const LorentzVector& mom, int charge = 999, int pdgid = 2212);
+    Particle(const LorentzVector& mom, int charge, int pdgid = 2212);
     ~Particle();
 
     /// Build a Particle object from a mass and electric charge

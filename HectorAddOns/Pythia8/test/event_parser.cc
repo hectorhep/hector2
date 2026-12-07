@@ -1,6 +1,6 @@
 /*
  *  Hector: a beamline propagation tool
- *  Copyright (C) 2016-2023  Laurent Forthomme
+ *  Copyright (C) 2016-2026  Laurent Forthomme
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -31,17 +31,17 @@ int main(int argc, char* argv[]) {
                      },
                      {});
 
-  hector::io::LHE parser(lhe_file.c_str());
+  const hector::Parameters params;  // default beam
+  hector::io::LHE parser(lhe_file.c_str(), params);
 
   parser.printInfo();
 
   hector::Particles particles;
-  while (parser.nextEvent(particles)) {
+  while (parser.nextEvent(particles))
     for (const auto& part : particles) {
       //it->dump();
       H_INFO << "particle with pdgId=" << part.pdgId() << " has mass " << part.mass() << ".";
     }
-  }
 
   return 0;
 }

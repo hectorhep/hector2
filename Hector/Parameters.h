@@ -21,40 +21,38 @@
 
 #include <memory>
 
-#include "Hector/ExceptionType.h"
-
 /// Mother of all namespaces/objects in Hector
 /// \author Laurent Forthomme <laurent.forthomme@cernSPAMNOT.ch>
 /// \date Nov 2016
 namespace hector {
   /// List of user-parameterisable constants for the run
-  /// \note All parameters are to be left untouched once the run is started
+  ///
+  /// This is a plain value: there is no global instance. Fill it once (setters validate their input and throw an
+  /// Exception on non-physical values), then hand it down as a `const Parameters&` to everything that depends on it
+  /// (Propagator, Element::matrix, beam guns, Twiss parser...). Whoever receives a const reference cannot alter it,
+  /// and independent runs, possibly in concurrent threads, simply own independent copies.
   class Parameters {
   public:
-    /// Retrieve this (unique) singleton
-    static Parameters& get();
-    /// Build a new set of parameters
+    /// Build a new set of parameters, with the default LHC (6.5 TeV protons) beam
     Parameters() = default;
+
+    /// Check the consistency of the whole set of parameters (throws an Exception if it is not)
+    void validate() const;
 
     /// Energy of the primary particles in the beam (in GeV)
     float beamEnergy() const { return beam_energy_; }
     /// Set the primary particles energy (in GeV)
-    void setBeamEnergy(float be) { beam_energy_ = be; }
+    void setBeamEnergy(float be);
 
     /// Mass of the primary particles in the beam (in GeV/c2)
     float beamParticlesMass() const { return beam_particles_mass_; }
     /// Set the primary particles mass (in GeV/c2)
-    void setBeamParticlesMass(float m) { beam_particles_mass_ = m; }
+    void setBeamParticlesMass(float m);
 
     /// Electric charge of the primary particles in the beam (in e)
     int beamParticlesCharge() const { return beam_particles_charge_; }
     /// Set the primary particles electric charge (in e)
-    void setBeamParticlesCharge(int q) { beam_particles_charge_ = q; }
-
-    /// Exceptions verbosity
-    ExceptionType loggingThreshold() const { return logging_threshold_; }
-    /// Set the exceptions verbosity
-    void setLoggingThreshold(const ExceptionType& type) { logging_threshold_ = type; }
+    void setBeamParticlesCharge(int q);
 
     /// Do we use the relative energy loss in the path computation through elements?
     bool useRelativeEnergy() const { return use_relative_energy_; }
@@ -88,7 +86,6 @@ namespace hector {
     float beam_energy_{6500.f};                ///< Beam energy, in GeV
     float beam_particles_mass_{0.938272046f};  ///< Beam particle mass, in GeV/c^2
     int beam_particles_charge_{+1};            ///< Beam particle charge, in e
-    ExceptionType logging_threshold_{ExceptionType::info};
     bool use_relative_energy_{true};
     bool correct_beamline_overlaps_{true};
     bool compute_aperture_acceptance_{true};

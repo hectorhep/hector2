@@ -1,41 +1,34 @@
-#include "Hector/Exception.h"
-#include "Hector/ParticleStoppedException.h"
-#include "Hector/Parameters.h"
+#include <CLHEP/Matrix/Matrix.h>
+#include <CLHEP/Random/RandGauss.h>
+#include <time.h>
 
-#include "Hector/Propagator.h"
-#include "Hector/Particle.h"
-
-#include "Hector/Beamline.h"
-
-#include "Hector/Elements/ElementBase.h"
-#include "Hector/Elements/Drift.h"
-#include "Hector/Elements/Dipole.h"
-#include "Hector/Elements/Quadrupole.h"
-#include "Hector/Elements/Kicker.h"
-#include "Hector/Elements/Collimator.h"
+#include <boost/config.hpp>
+#include <boost/version.hpp>
+#include <map>
+#include <memory>
+#include <sstream>
 
 #include "Hector/Apertures/ApertureBase.h"
 #include "Hector/Apertures/Circular.h"
 #include "Hector/Apertures/Elliptic.h"
-#include "Hector/Apertures/Rectangular.h"
 #include "Hector/Apertures/RectElliptic.h"
-
-#include "Hector/IO/TwissHandler.h"
+#include "Hector/Apertures/Rectangular.h"
+#include "Hector/Beamline.h"
+#include "Hector/Elements/Collimator.h"
+#include "Hector/Elements/Dipole.h"
+#include "Hector/Elements/Drift.h"
+#include "Hector/Elements/ElementBase.h"
+#include "Hector/Elements/Kicker.h"
+#include "Hector/Elements/Quadrupole.h"
+#include "Hector/Exception.h"
 #include "Hector/IO/HBLFileHandler.h"
-
+#include "Hector/IO/TwissHandler.h"
+#include "Hector/Parameters.h"
+#include "Hector/Particle.h"
+#include "Hector/ParticleStoppedException.h"
+#include "Hector/Propagator.h"
 #include "Hector/Utils/BeamProducer.h"
 #include "Hector/Utils/StateVector.h"
-
-#include <CLHEP/Matrix/Matrix.h>
-#include <CLHEP/Random/RandGauss.h>
-
-#include <map>
-#include <memory>
-#include <sstream>
-#include <time.h>
-
-#include <boost/version.hpp>
-#include <boost/config.hpp>
 
 //----- FIRST START WITH SOME UTILITIES
 
@@ -54,16 +47,17 @@ namespace boost {
 }  // namespace boost
 #endif
 
-#include <boost/python.hpp>
 #include <datetime.h>
+
+#include <boost/python.hpp>
 
 //----- SOME OVERLOADED FUNCTIONS/METHODS HELPERS
 
 BOOST_PYTHON_MEMBER_FUNCTION_OVERLOADS(particle_add_position_pos_overloads, addPosition, 1, 2)
 BOOST_PYTHON_MEMBER_FUNCTION_OVERLOADS(particle_add_position_vec_overloads, addPosition, 2, 3)
 BOOST_PYTHON_MEMBER_FUNCTION_OVERLOADS(beamline_dump_overloads, dump, 0, 2)
-BOOST_PYTHON_MEMBER_FUNCTION_OVERLOADS(beamline_matrix, matrix, 1, 3)
-BOOST_PYTHON_MEMBER_FUNCTION_OVERLOADS(element_matrix, matrix, 1, 3)
+BOOST_PYTHON_MEMBER_FUNCTION_OVERLOADS(beamline_matrix, matrix, 2, 4)
+BOOST_PYTHON_MEMBER_FUNCTION_OVERLOADS(element_matrix, matrix, 2, 4)
 
 namespace {
   namespace py = boost::python;
@@ -159,10 +153,10 @@ namespace {
         return n();
       return hector::element::ElementBase::clone();
     }
-    hector::Matrix matrix(double eloss, double mp, int qp) const override {
+    hector::Matrix matrix(const hector::Parameters& params, double eloss, double mp, int qp) const override {
       if (py::override m = this->get_override("matrix"))
-        return m(eloss, mp, qp);
-      return hector::element::ElementBase::matrix(eloss, mp, qp);
+        return m(params, eloss, mp, qp);
+      return hector::element::ElementBase::matrix(params, eloss, mp, qp);
     }
   };
   template <class T, class init = py::init<std::string, double, double, double> >
@@ -270,9 +264,7 @@ BOOST_PYTHON_MODULE(pyhector) {
 
   //----- RUN PARAMETERS
 
-  py::class_<hector::Parameters, std::shared_ptr<hector::Parameters>, boost::noncopyable>("Parameters", py::init<>())
-      .def("get", &hector::Parameters::get)
-      .staticmethod("get")
+  py::class_<hector::Parameters>("Parameters", "Run parameters (a plain value, handed down explicitly)", py::init<>())
       .add_property("beamEnergy",
                     &hector::Parameters::beamEnergy,
                     &hector::Parameters::setBeamEnergy,
@@ -285,10 +277,6 @@ BOOST_PYTHON_MODULE(pyhector) {
                     &hector::Parameters::beamParticlesCharge,
                     &hector::Parameters::setBeamParticlesCharge,
                     "Default beam particles charge (in e)")
-      .add_property("loggingThreshold",
-                    &hector::Parameters::loggingThreshold,
-                    &hector::Parameters::setLoggingThreshold,
-                    "hector verbosity")
       .add_property(
           "useRelativeEnergy", &hector::Parameters::useRelativeEnergy, &hector::Parameters::setUseRelativeEnergy)
       .add_property("correctBeamlineOverlaps",
@@ -309,7 +297,8 @@ BOOST_PYTHON_MODULE(pyhector) {
       //.def( py::self += py::other<hector::StateVector>() )
       .def(py::self_ns::str(py::self_ns::self))
       .add_property("energy", &hector::StateVector::energy, &hector::StateVector::setEnergy, "Particle energy (in GeV)")
-      .add_property("xi", &hector::StateVector::xi, &hector::StateVector::setXi, "Particle momentum loss")
+      .def("xi", &hector::StateVector::xi, "Particle momentum loss, for a given reference energy (in GeV)")
+      .def("setXi", &hector::StateVector::setXi, "Set the momentum loss, for a given reference energy (in GeV)")
       .add_property(
           "momentum", &hector::StateVector::momentum, &hector::StateVector::setMomentum, "Particle 4-momentum")
       .add_property("kick", &hector::StateVector::kick, &hector::StateVector::setKick, "Kick")
@@ -343,7 +332,7 @@ BOOST_PYTHON_MODULE(pyhector) {
 
   //----- BEAM PRODUCERS
 
-  py::class_<hector::beam::GaussianParticleGun>("GaussianParticleGun")
+  py::class_<hector::beam::GaussianParticleGun>("GaussianParticleGun", py::init<const hector::Parameters&>())
       .def("shoot", &hector::beam::GaussianParticleGun::shoot, "Shoot a single particle")
       .add_property("mass",
                     &hector::beam::GaussianParticleGun::particleMass,
@@ -397,9 +386,10 @@ BOOST_PYTHON_MODULE(pyhector) {
       "Element", "A base beamline element object", py::no_init)
       .def("matrix",
            py::pure_virtual(&hector::element::ElementBase::matrix),
-           (py::arg("energy loss"),
-            py::arg("particle mass (in GeV/c2)") = hector::Parameters::get()->beamParticlesMass(),
-            py::arg("particle charge (in e)") = hector::Parameters::get()->beamParticlesCharge()))
+           (py::arg("parameters"),
+            py::arg("energy loss"),
+            py::arg("particle mass (in GeV/c2)") = -1.,  // negative: the beam particles mass
+            py::arg("particle charge (in e)") = 0))      // null: the beam particles charge
       .def("clone",
            py::pure_virtual(&hector::element::ElementBase::clone),
            py::return_value_policy<py::return_by_value>())
@@ -531,7 +521,8 @@ BOOST_PYTHON_MODULE(pyhector) {
 
   void (hector::Propagator::*propagate_single)(hector::Particle&, double) const = &hector::Propagator::propagate;
   void (hector::Propagator::*propagate_multi)(hector::Particles&, double) const = &hector::Propagator::propagate;
-  py::class_<hector::Propagator>("Propagator", "Beamline propagation helper class", py::init<const hector::Beamline*>())
+  py::class_<hector::Propagator>(
+      "Propagator", "Beamline propagation helper class", py::init<const hector::Beamline*, const hector::Parameters&>())
       .def("propagate",
            propagate_single,
            "Propagate a single particle into the beamline",
@@ -543,8 +534,13 @@ BOOST_PYTHON_MODULE(pyhector) {
 
   //----- I/O HANDLERS
 
-  py::class_<hector::io::Twiss>(
-      "Twissparser", "A Twiss files parser", py::init<const char*, const char*, py::optional<double, double> >())
+  py::class_<hector::io::Twiss>("Twissparser",
+                                "A Twiss files parser",
+                                py::init<const char*, const char*, py::optional<double, double, hector::Parameters> >())
+      .add_property(
+          "parameters",
+          py::make_function(&hector::io::Twiss::parameters, py::return_value_policy<py::copy_const_reference>()),
+          "Run parameters, completed by the beam properties of the Twiss file header")
       .add_property(
           "beamline",
           py::make_function(&hector::io::Twiss::beamline, py::return_value_policy<py::reference_existing_object>()),

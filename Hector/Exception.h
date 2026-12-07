@@ -1,6 +1,6 @@
 /*
  *  Hector: a beamline propagation tool
- *  Copyright (C) 2016-2023  Laurent Forthomme
+ *  Copyright (C) 2016-2026  Laurent Forthomme
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -19,6 +19,7 @@
 #ifndef Hector_Exception_h
 #define Hector_Exception_h
 
+#include <atomic>
 #include <exception>
 #include <iosfwd>
 #include <sstream>
@@ -75,6 +76,11 @@ namespace hector {
     inline ExceptionType type() const { return type_; }
     /// Prettified (colourised) string of the exception type
     const std::string typeString() const;
+
+    /// Minimal type of the exceptions that are logged (thread-safe: logging is the one setting that is process-wide)
+    static ExceptionType loggingThreshold();
+    /// Set the minimal type of the exceptions that are logged
+    static void setLoggingThreshold(ExceptionType type);
 
     /// Print all information about this exception
     void dump(std::ostream& os) const;

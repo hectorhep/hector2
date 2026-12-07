@@ -1,6 +1,6 @@
 /*
  *  Hector: a beamline propagation tool
- *  Copyright (C) 2016-2023  Laurent Forthomme
+ *  Copyright (C) 2016-2026  Laurent Forthomme
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -32,50 +32,51 @@
 #endif
 #endif
 
+#include "Hector/Parameters.h"
 #include "Hector/Particle.h"
 
-namespace hector {
-  namespace io {
-    /// Parsing tool for LHEF files to use as beams of primary particles
-    class LHE {
-    public:
-      /// Parse a LHEF file to build a particles vector for each event
-      /// \param[in] filename Path to the .lhe file to parse
-      LHE(const std::string& filename);
-      ~LHE();
+namespace hector::io {
+  /// Parsing tool for LHEF files to use as beams of primary particles
+  class LHE {
+  public:
+    /// Parse a LHEF file to build a particles vector for each event
+    /// \param[in] filename Path to the .lhe file to parse
+    /// \param[in] params Run parameters (beam energy, particles mass and charge)
+    LHE(const std::string& filename, const Parameters& params);
+    ~LHE();
 
-      /// Display general information retrieved from the LHEF file
-      void printInfo() const;
+    /// Display general information retrieved from the LHEF file
+    void printInfo() const;
 
-      /// Retrieve the next event in the LHEF bank
-      /// \return True, if the event retrieved is valid, false otherwise
-      /// \param[out] parts Vector of final state particles contained in the event
-      bool nextEvent(Particles& parts);
+    /// Retrieve the next event in the LHEF bank
+    /// \return True, if the event retrieved is valid, false otherwise
+    /// \param[out] parts Vector of final state particles contained in the event
+    bool nextEvent(Particles& parts);
 
-      /// Process cross section (in pb)
-      float crossSection() const;
-      /// Error on the process cross section (in pb)
-      float crossSectionError() const;
+    /// Process cross section (in pb)
+    float crossSection() const;
+    /// Error on the process cross section (in pb)
+    float crossSectionError() const;
 
-      /// PDG id of the positive z beam
-      int beam1PDGId() const;
-      /// PDG id of the negative z beam
-      int beam2PDGid() const;
-      /// Energy of the positive z beam (in GeV)
-      float beam1Energy() const;
-      /// Energy of the negative z beam (in GeV)
-      float beam2Energy() const;
+    /// PDG id of the positive z beam
+    int beam1PDGId() const;
+    /// PDG id of the negative z beam
+    int beam2PDGid() const;
+    /// Energy of the positive z beam (in GeV)
+    float beam1Energy() const;
+    /// Energy of the negative z beam (in GeV)
+    float beam2Energy() const;
 
-    private:
+  private:
+    Parameters params_;
 #ifdef GOOD_HEPMC
-      std::unique_ptr<LHEF::Reader> reader_;
+    std::unique_ptr<LHEF::Reader> reader_;
 #else
 #ifdef PYTHIA8
-      std::unique_ptr<Pythia8::Pythia> pythia_;
+    std::unique_ptr<Pythia8::Pythia> pythia_;
 #endif
 #endif
-    };
-  }  // namespace io
-}  // namespace hector
+  };
+}  // namespace hector::io
 
 #endif

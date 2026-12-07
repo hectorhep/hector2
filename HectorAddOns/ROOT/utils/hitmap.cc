@@ -60,7 +60,7 @@ int main(int argc, char* argv[]) {
   const hector::TwoVector offset(0., 0.);
   parser.beamline()->offsetElementsAfter(120., offset);
 
-  hector::Propagator prop(parser.beamline());
+  hector::Propagator prop(parser.beamline(), parser.parameters());
 
   //TH2D hitmap( "hitmap", "x (mm)@@y (mm)", 200, -10., 10., 200, -10., 10. );
   //TH2D hitmap( "hitmap", "x (mm)@@y (mm)", 200, -5., 5., 200, -5., 5. );
@@ -76,14 +76,14 @@ int main(int argc, char* argv[]) {
     }
   }
 
-  hector::beam::GaussianParticleGun gun;
+  hector::beam::GaussianParticleGun gun(parser.parameters());
   //gun.setElimits( particles_energy*0.95, particles_energy );
   gun.setElimits(particles_energy);
   gun.setXparams(0., beam_lateral_width_ip);
   gun.setYparams(0., beam_lateral_width_ip);
   gun.setTXparams(crossing_angle_x, beam_angular_divergence_ip);
   gun.setTYparams(crossing_angle_y, beam_angular_divergence_ip);
-  //hector::BeamProducer::Xscanner gun( num_particles, hector::Parameters::get()->beamEnergy(), 0., 0.01 );
+  //hector::BeamProducer::Xscanner gun( num_particles, parser.parameters().beamEnergy(), 0., 0.01 );
 
   unsigned short num_stopped = 0;
   map<const hector::element::ElementPtr, unsigned short> stopped_at;

@@ -1,6 +1,6 @@
 /*
  *  Hector: a beamline propagation tool
- *  Copyright (C) 2016-2023  Laurent Forthomme
+ *  Copyright (C) 2016-2026  Laurent Forthomme
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -20,20 +20,19 @@
 #include "Hector/Parameters.h"
 #include "Hector/Utils/StateVector.h"
 
-namespace hector {
-  namespace element {
-    Drift::Drift(const std::string& name, double spos, double length) : Element(aDrift, name, spos, length) {}
+using namespace hector;
+using namespace hector::element;
 
-    Drift::Drift(const std::string& name, const Type& type, double spos, double length)
-        : Element(type, name, spos, length) {}
+Drift::Drift(const std::string& name, double spos, double length) : Element(aDrift, name, spos, length) {}
 
-    Matrix Drift::matrix(double, double, int) const { return genericMatrix(length_); }
+Drift::Drift(const std::string& name, const Type& type, double spos, double length)
+    : Element(type, name, spos, length) {}
 
-    Matrix Drift::genericMatrix(double length) {
-      Matrix mat = Matrix::Identity(6, 6);
-      mat(StateVector::X, StateVector::TX) = length;
-      mat(StateVector::Y, StateVector::TY) = length;
-      return mat;
-    }
-  }  // namespace element
-}  // namespace hector
+Matrix Drift::matrix(const Parameters&, double, double, int) const { return genericMatrix(length_); }
+
+Matrix Drift::genericMatrix(double length) {
+  Matrix mat = Matrix::Identity(6, 6);
+  mat(StateVector::X, StateVector::TX) = length;
+  mat(StateVector::Y, StateVector::TY) = length;
+  return mat;
+}
