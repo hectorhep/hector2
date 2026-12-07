@@ -52,7 +52,7 @@ namespace hector::element {
      * \f$
      * assuming \f$ k =  k_{0} \cdot \frac{p_{0}}{p_{0} - \mathrm{d}p} \cdot \frac{q_{\mathrm{particle}}}{q_{\mathrm{beam}}} \f$
      */
-    Matrix matrix(const Parameters&, double, double mp = -1., int qp = 0) const override;
+    Matrix matrix(const LatticeContext&, double, double mp = -1., int qp = 0) const override;
   };
 
   /// Vertical kicker object builder
@@ -76,7 +76,7 @@ namespace hector::element {
      * \f$
      * assuming \f$ k =  k_{0} \cdot \frac{p_{0}}{p_{0} - \mathrm{d}p} \cdot \frac{q_{\mathrm{particle}}}{q_{\mathrm{beam}}} \f$
      */
-    Matrix matrix(const Parameters&, double, double mp = -1., int qp = 0) const override;
+    Matrix matrix(const LatticeContext&, double, double mp = -1., int qp = 0) const override;
   };
 }  // namespace hector::element
 

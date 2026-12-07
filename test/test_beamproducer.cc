@@ -18,7 +18,7 @@
 
 #include <iostream>
 
-#include "Hector/Parameters.h"
+#include "Hector/Reference.h"
 #include "Hector/Utils/ArgsParser.h"
 #include "Hector/Utils/BeamProducer.h"
 
@@ -38,12 +38,12 @@ int main(int argc, char* argv[]) {
                      });
 
   //hector::beam::gaussianParticleGun gun(6000., 6500.);
-  const hector::Parameters params;  // default beam
-  hector::beam::Xiscanner gun(params, num_particles, min_xi, max_xi);
+  const hector::Reference ref;  // default beam
+  hector::beam::Xiscanner gun(ref, num_particles, min_xi, max_xi);
   for (unsigned short i = 0; i < num_particles; ++i) {
     hector::Particle p = gun.shoot();
     //p.dump();
-    cout << p.firstStateVector().xi(params.beamEnergy()) << endl;
+    cout << p.firstStateVector().xi(ref.energy) << endl;
   }
 
   return 0;

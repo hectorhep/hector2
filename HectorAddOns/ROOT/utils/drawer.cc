@@ -86,10 +86,9 @@ int main(int argc, char* argv[]) {
 
   //for ( const auto& x : crossing_angles_x ) cout << x << endl;
   //--- general propagation parameters
-  hector::Parameters params;
-  //params.setComputeApertureAcceptance(false);  //FIXME
-  //params.setEnableKickers(false);              //FIXME
-  params.setEnableDipoles(dipoles_enable);
+  hector::LatticeContext ctx;
+  //ctx.model.kickers = false;  //FIXME
+  ctx.model.dipoles = dipoles_enable;
 
   //--- define the propagator objects
   vector<hector::Propagator> propagators;
@@ -105,8 +104,8 @@ int main(int argc, char* argv[]) {
   for (const auto& fn : twiss_filenames) {
     if (fn == "")
       continue;
-    const hector::io::Twiss parser(fn, ip_name, max_s, 0., params);
-    params = parser.parameters();  // beam properties of the Twiss file header (the last one is the reference)
+    const hector::io::Twiss parser(fn, ip_name, max_s, 0., ctx);
+    ctx = parser.context();  // reference particle of the Twiss file header (the last one is retained)
     //parser.beamline()->offsetElementsAfter( 120., hector::TwoVector( 0.097, 0. ) );
     //parser.beamline()->offsetElementsAfter( 120., hector::TwoVector( +0.097, 0. ) );
     //parser.printInfo();
@@ -114,7 +113,7 @@ int main(int argc, char* argv[]) {
       throw runtime_error("Failed to parse the beamline!");
     auto bl = new hector::Beamline(*parser.beamline());
 
-    propagators.emplace_back(bl, parser.parameters());
+    propagators.emplace_back(bl);
     mg_x.emplace_back(new TMultiGraph);
     mg_y.emplace_back(new TMultiGraph);
 
@@ -142,7 +141,7 @@ int main(int argc, char* argv[]) {
     ++i;
   }
 
-  hector::beam::GaussianParticleGun gun(params);
+  hector::beam::GaussianParticleGun gun(ctx.reference);
   gun.smearX(offset.at(0), beam_lateral_width_ip);
   gun.smearY(offset.at(1), beam_lateral_width_ip);
 
@@ -162,7 +161,7 @@ int main(int argc, char* argv[]) {
       gun.smearTy(crossing_angle_y, beam_angular_divergence_ip);
       //gun.smearTy( crossing_angle_y, 0. );
       hector::Particle p = gun.shoot();
-      p.firstStateVector().setXi(xi, params.beamEnergy());
+      p.firstStateVector().setXi(xi, ctx.reference.energy);
       //      p.firstStateVector().setKick( 0. );
       //      cout << p.firstStateVector().kick() << endl;
       //----- beamline propagation
@@ -209,7 +208,7 @@ int main(int argc, char* argv[]) {
     }
     hector::root::Canvas c("beamline",
                            Form("E_{p} = %.1f TeV, #alpha_{X} = %s #murad",
-                                params.beamEnergy() * 1.e-3, /* GeV->TeV */
+                                ctx.reference.energy * 1.e-3, /* GeV->TeV */
                                 os_xa.str().c_str()),
                            true);
     c.SetWindowSize(800, 800);

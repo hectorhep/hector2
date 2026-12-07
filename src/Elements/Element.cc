@@ -20,7 +20,6 @@
 
 #include "Hector/Elements/Element.h"
 #include "Hector/Exception.h"
-#include "Hector/Parameters.h"
 #include "Hector/Utils/String.h"
 
 using namespace hector::element;
@@ -80,11 +79,11 @@ void Element::setAperture(const aperture::AperturePtr& apert) { aperture_ = aper
 
 void Element::setAperture(aperture::Aperture* apert) { setAperture(aperture::AperturePtr(apert)); }
 
-double Element::fieldStrength(const Parameters& params, double e_loss, double mp, int qp) const {
+double Element::fieldStrength(const LatticeContext& ctx, double e_loss, double mp, int qp) const {
   if (mp < 0.)
-    mp = params.beamParticlesMass();
+    mp = ctx.reference.mass;
   if (qp == 0)
-    qp = params.beamParticlesCharge();
+    qp = ctx.reference.charge;
   // only act on charged particles
   if (qp == 0)
     return 0.;
@@ -94,7 +93,7 @@ double Element::fieldStrength(const Parameters& params, double e_loss, double mp
 
   double p_bal = 1.;
   if (e_loss > 0.) {
-    const double e_ini = params.beamEnergy(), mp0 = params.beamParticlesMass(), e_out = e_ini - e_loss;
+    const double e_ini = ctx.reference.energy, mp0 = ctx.reference.mass, e_out = e_ini - e_loss;
     const double p_ini = sqrt((e_ini - mp0) * (e_ini + mp0)),  // e_ini^2 - p_ini^2 = mp0^2
         p_out = sqrt((e_out - mp) * (e_out + mp));             // e_out^2 - p_out^2 = mp^2
 
@@ -105,7 +104,7 @@ double Element::fieldStrength(const Parameters& params, double e_loss, double mp
   }
 
   // reweight the field strength by the particle charge and momentum
-  return magnetic_strength_ * p_bal * (qp / params.beamParticlesCharge());
+  return magnetic_strength_ * p_bal * (static_cast<double>(qp) / ctx.reference.charge);
 }
 
 const std::string Element::typeName() const {

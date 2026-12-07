@@ -12,8 +12,7 @@ def main(argv):
     parser = pyhector.Twissparser(argv[0], 'IP5', 250.)
     print('Twiss file generated on:', parser.header['production_date'])
     #parser.beamline.offsetElementsAfter(120., pyhector.TwoVector(-0.097, 0.))
-    params = parser.parameters
-    prop = pyhector.Propagator(parser.beamline, params)
+    prop = pyhector.Propagator(parser.beamline)
     #print(parser.beamline.elements)
     rps = parser.beamline.find('XRPH\.')
     #print([rp.name for rp in rps])
@@ -23,7 +22,7 @@ def main(argv):
     for rp in rps:
         hm_pot[rp] = TH2D('hm_pot_'+rp.name, rp.name+';x (mm);y (mm)', 200, -25., 25., 200, -25., 25. )
 
-    gun = pyhector.GaussianParticleGun(params)
+    gun = pyhector.GaussianParticleGun(parser.context.reference)
     gun.smearX(0., 10.e-6) # vertex size
     gun.smearY(0., 10.e-6)
     gun.smearTx(191.546e-6, 20.e-6) # crossing angle / beam divergence

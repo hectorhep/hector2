@@ -18,19 +18,18 @@
 
 #include "Hector/Elements/Drift.h"
 #include "Hector/Elements/Kicker.h"
-#include "Hector/Parameters.h"
 #include "Hector/Utils/StateVector.h"
 
 using namespace hector;
 using namespace hector::element;
 
-Matrix HorizontalKicker::matrix(const Parameters& params, double eloss, double mp, int qp) const {
+Matrix HorizontalKicker::matrix(const LatticeContext& ctx, double eloss, double mp, int qp) const {
   Matrix mat = Drift::genericMatrix(length_);
 
-  if (!params.enableKickers())
+  if (!ctx.model.kickers)
     return mat;
 
-  const double ke = -fieldStrength(params, eloss, mp, qp);
+  const double ke = -fieldStrength(ctx, eloss, mp, qp);
   if (ke == 0.)
     return mat;
 
@@ -39,13 +38,13 @@ Matrix HorizontalKicker::matrix(const Parameters& params, double eloss, double m
   return mat;
 }
 
-Matrix VerticalKicker::matrix(const Parameters& params, double eloss, double mp, int qp) const {
+Matrix VerticalKicker::matrix(const LatticeContext& ctx, double eloss, double mp, int qp) const {
   Matrix mat = Drift::genericMatrix(length_);
 
-  if (!params.enableKickers())
+  if (!ctx.model.kickers)
     return mat;
 
-  const double ke = -fieldStrength(params, eloss, mp, qp);
+  const double ke = -fieldStrength(ctx, eloss, mp, qp);
   if (ke == 0.)
     return mat;
 

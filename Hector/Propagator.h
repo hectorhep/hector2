@@ -22,7 +22,6 @@
 #include <memory>
 
 #include "Hector/Elements/ElementFwd.h"
-#include "Hector/Parameters.h"
 #include "Hector/Particle.h"
 
 namespace hector {
@@ -33,20 +32,26 @@ namespace hector {
   /// Main object to propagate particles through a beamline
   class Propagator {
   public:
+    /// Options of the propagation itself (the lattice-related ones are found in the beamline)
+    struct Options {
+      bool aperture_acceptance{true};  ///< Stop the particles that hit the aperture of an element?
+    };
+
     /// Construct the object for a given beamline
-    /// \param[in] bl Beamline to propagate the particles through (not owned)
-    /// \param[in] params Run parameters (copied: the propagator is not affected by later changes to the original)
-    Propagator(const Beamline* bl, const Parameters& params) : beamline_(bl), params_(params) { params_.validate(); }
+    /// \param[in] bl Beamline to propagate the particles through (not owned). Its reference particle and transport
+    ///            model are the ones used for the propagation.
+    /// \param[in] opts Options of the propagation
+    Propagator(const Beamline* bl, const Options& opts) : beamline_(bl), options_(opts) {}
+    /// Construct the object for a given beamline, with the default options
+    explicit Propagator(const Beamline* bl) : Propagator(bl, Options()) {}
     ~Propagator() {}
 
     const Beamline* beamline() const { return beamline_; }
-    /// Run parameters used for the propagation
-    const Parameters& parameters() const { return params_; }
+    const Options& options() const { return options_; }  ///< Options of the propagation
 
     /// Propagate a particle up to a given position ; maps all state vectors to the intermediate s-coordinates
     void propagate(Particle&, double) const;
-    /// Check whether the particle has stopped inside a part of the beamline
-    bool stopped(Particle&, double s_max = -1.) const;
+    bool stopped(Particle&, double s_max = -1.) const;  ///< Has particle stopped inside beamline element?
 
     /// Propagate a list of particle up to a given position ; maps all state vectors to the intermediate s-coordinates
     void propagate(Particles&, double s_max) const;
@@ -59,7 +64,7 @@ namespace hector {
                                         int qp) const;
 
     const Beamline* beamline_;  // NOT owning
-    const Parameters params_;
+    const Options options_;
   };
 }  // namespace hector
 

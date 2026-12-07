@@ -19,8 +19,8 @@
 #ifndef HectorAddOns_Pythia8_Pythia8Generator_h
 #define HectorAddOns_Pythia8_Pythia8Generator_h
 
-#include <Hector/Parameters.h>
 #include <Hector/Particle.h>
+#include <Hector/Reference.h>
 #include <Pythia8/Pythia.h>
 
 #include <memory>
@@ -36,9 +36,9 @@ namespace hector {
   class Pythia8Generator {
   public:
     /// Create and configure a `Pythia8` instance
-    /// \param[in] params Run parameters (the beam energy sets the centre-of-mass energy)
+    /// \param[in] ref Reference particle (its energy sets the centre-of-mass energy)
     /// \param[in] commands List of Pythia8 configuration commands
-    Pythia8Generator(const Parameters& params, const std::vector<std::string>& commands);
+    Pythia8Generator(const Reference& ref, const std::vector<std::string>& commands);
     /// Create and configure a `Pythia8` instance
     /// \param[in] xml_input Input configuration file
     Pythia8Generator(const std::string& xml_input);

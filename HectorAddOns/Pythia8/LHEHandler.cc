@@ -23,19 +23,19 @@
 
 using namespace hector::io;
 
-LHE::LHE(const std::string& filename, const Parameters& params)
+LHE::LHE(const std::string& filename, const Reference& ref)
 #if defined(GOOD_HEPMC)
-    : params_(params),
+    : ref_(ref),
       reader_(new LHEF::Reader(filename)){}
 #elif defined(PYTHIA8)
-    : params_(params), pythia_(new Pythia8::Pythia) {
+    : ref_(ref), pythia_(new Pythia8::Pythia) {
   pythia_->settings.mode("Next:numberCount", 0);  // disabling unnecessary output
   pythia_->settings.mode("Beams:frameType", 4);   // LHEF input
   pythia_->settings.word("Beams:LHEF", filename);
   pythia_->init();
 }
 #else
-    : params_(params) {
+    : ref_(ref) {
   H_WARNING << "No parser found to read LHEF file \"" << filename << "\".";
 }
 #endif
@@ -67,11 +67,11 @@ bool LHE::nextEvent(Particles& parts) {
     // (FIXME: use mass to filter?)
     if (status == -1 && pdg_id != 2212) {
       const short sign = (mom.pz() > 0.) ? +1 : -1;
-      const double pz = sqrt(pow(params_.beamEnergy(), 2) - pow(params_.beamParticlesMass(), 2));
-      LorentzVector prim(0., 0., sign * pz, params_.beamEnergy());
-      Particle part(prim - mom, params_.beamParticlesCharge());
+      const double pz = sqrt(pow(ref_.energy, 2) - pow(ref_.mass, 2));
+      LorentzVector prim(0., 0., sign * pz, ref_.energy);
+      Particle part(prim - mom, ref_.charge);
       part.setPDGid(2212);
-      part.firstStateVector().setM(params_.beamParticlesMass());
+      part.firstStateVector().setM(ref_.mass);
       parts.push_back(part);
       continue;
     }

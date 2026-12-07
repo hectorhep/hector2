@@ -20,14 +20,14 @@
 #define Hector_Utils_Kinematics_h
 
 namespace hector {
-  class Parameters;
+  struct Reference;
   class Particle;
 }  // namespace hector
 
 namespace hector {
   /// Let the particle emit a photon
   void emitGamma(
-      const Parameters& params, Particle& part_in, double e_gamma, double q2_gamma, double phi_min, double phi_max);
+      const Reference& ref, Particle& part_in, double e_gamma, double q2_gamma, double phi_min, double phi_max);
   /// Convert a particle energy to its momentum loss
   /// \param[in] energy Particle energy (GeV)
   /// \param[in] e0 Reference (beam) energy (GeV)

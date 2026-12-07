@@ -30,7 +30,7 @@ namespace hector::element {
     explicit Drift(const std::string&, const Type& type, double spos = 0., double length = 0.);
 
     ElementPtr clone() const override { return ElementPtr(new Drift(*this)); }
-    Matrix matrix(const Parameters&, double eloss = -1., double mp = -1., int qp = 0) const override;
+    Matrix matrix(const LatticeContext&, double eloss = -1., double mp = -1., int qp = 0) const override;
     /// Build a transfer matrix for a given drift length
     /// \param[in] length drift length
     /** \note \f$

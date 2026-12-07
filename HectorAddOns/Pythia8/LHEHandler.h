@@ -32,8 +32,8 @@
 #endif
 #endif
 
-#include "Hector/Parameters.h"
 #include "Hector/Particle.h"
+#include "Hector/Reference.h"
 
 namespace hector::io {
   /// Parsing tool for LHEF files to use as beams of primary particles
@@ -41,34 +41,27 @@ namespace hector::io {
   public:
     /// Parse a LHEF file to build a particles vector for each event
     /// \param[in] filename Path to the .lhe file to parse
-    /// \param[in] params Run parameters (beam energy, particles mass and charge)
-    LHE(const std::string& filename, const Parameters& params);
+    /// \param[in] ref Reference particle (beam energy, mass and charge)
+    LHE(const std::string& filename, const Reference& ref);
     ~LHE();
 
-    /// Display general information retrieved from the LHEF file
-    void printInfo() const;
+    void printInfo() const;  ///< Display general information retrieved from the LHEF file
 
     /// Retrieve the next event in the LHEF bank
     /// \return True, if the event retrieved is valid, false otherwise
     /// \param[out] parts Vector of final state particles contained in the event
     bool nextEvent(Particles& parts);
 
-    /// Process cross section (in pb)
-    float crossSection() const;
-    /// Error on the process cross section (in pb)
-    float crossSectionError() const;
+    float crossSection() const;       ///< Process cross section (in pb)
+    float crossSectionError() const;  ///< Error on the process cross section (in pb)
 
-    /// PDG id of the positive z beam
-    int beam1PDGId() const;
-    /// PDG id of the negative z beam
-    int beam2PDGid() const;
-    /// Energy of the positive z beam (in GeV)
-    float beam1Energy() const;
-    /// Energy of the negative z beam (in GeV)
-    float beam2Energy() const;
+    int beam1PDGId() const;     ///< PDG id of the positive z beam
+    int beam2PDGid() const;     ///< PDG id of the negative z beam
+    float beam1Energy() const;  ///< Energy of the positive z beam (in GeV)
+    float beam2Energy() const;  ///< Energy of the negative z beam (in GeV)
 
   private:
-    Parameters params_;
+    Reference ref_;
 #ifdef GOOD_HEPMC
     std::unique_ptr<LHEF::Reader> reader_;
 #else

@@ -16,6 +16,7 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "Hector/Beamline.h"
 #include "Hector/Exception.h"
 #include "Hector/Utils/BeamProducer.h"
 #include "Hector/Utils/Kinematics.h"
@@ -24,10 +25,8 @@ using namespace hector;
 using namespace hector::beam;
 
 Xiscanner::Xiscanner(
-    const Parameters& params, unsigned short num_part, float xi_min, float xi_max, float x, float y, float s_ini)
-    : LinearScanner(
-          num_part, x, x, y, y, xi_to_e(xi_min, params.beamEnergy()), xi_to_e(xi_max, params.beamEnergy()), s_ini),
-      mass_(params.beamParticlesMass()) {}
+    const Reference& ref, unsigned short num_part, float xi_min, float xi_max, float x, float y, float s_ini)
+    : LinearScanner(num_part, x, x, y, y, ref.energyFromXi(xi_min), ref.energyFromXi(xi_max), s_ini), mass_(ref.mass) {}
 
 unsigned short LinearScanner::LinearScanner::next() {
   if (num_gen_ >= num_part_)
@@ -63,10 +62,74 @@ Particle Xiscanner::shoot() {
   return Particle(StateVector(LorentzVector(0., 0., mom, energy), TwoVector(p1_.first, p2_.first)), s_.first);
 }
 
-params_t GaussianParticleGun::parameters(float lim1, float lim2) {
-  return params_t(0.5 * (lim1 + lim2), 0.5 * (lim2 - lim1));
+Gun::Gun(const Reference& ref, std::uint64_t seed)
+    : ref_(ref),
+      gen_(seed),
+      s_(std::make_unique<Fixed>(0.)),
+      x_(std::make_unique<Fixed>(0.)),
+      y_(std::make_unique<Fixed>(0.)),
+      tx_(std::make_unique<Fixed>(0.)),
+      ty_(std::make_unique<Fixed>(0.)),
+      spectrum_(std::make_unique<Fixed>(0.)),
+      mass_(ref.mass),
+      charge_(ref.charge) {
+  ref_.validate();
 }
 
-void GaussianParticleGun::smearXi(float xi_mean, float xi_sigma) {
-  setEparams(xi_to_e(xi_mean, beam_energy_), xi_to_e(xi_sigma, beam_energy_));
+Gun::Gun(const Beamline& bl, std::uint64_t seed) : Gun(bl.reference(), seed) {}
+
+Gun& Gun::setS(const Distribution& dist) {
+  s_ = dist.clone();
+  return *this;
+}
+
+Gun& Gun::setX(const Distribution& dist) {
+  x_ = dist.clone();
+  return *this;
+}
+
+Gun& Gun::setY(const Distribution& dist) {
+  y_ = dist.clone();
+  return *this;
+}
+
+Gun& Gun::setTx(const Distribution& dist) {
+  tx_ = dist.clone();
+  return *this;
+}
+
+Gun& Gun::setTy(const Distribution& dist) {
+  ty_ = dist.clone();
+  return *this;
+}
+
+Gun& Gun::setXiSpectrum(const Distribution& dist) {
+  spectrum_ = dist.clone();
+  spectrum_is_xi_ = true;
+  return *this;
+}
+
+Gun& Gun::setEnergySpectrum(const Distribution& dist) {
+  spectrum_ = dist.clone();
+  spectrum_is_xi_ = false;
+  return *this;
+}
+
+Particle Gun::shoot() {
+  const double s = s_->sample(gen_), x = x_->sample(gen_), y = y_->sample(gen_), tx = tx_->sample(gen_),
+               ty = ty_->sample(gen_);
+  const double draw = spectrum_->sample(gen_), energy = spectrum_is_xi_ ? ref_.energyFromXi(draw) : draw;
+  if (!(energy >= mass_))
+    throw H_ERROR << "Drew an energy (" << energy << " GeV) below the particles mass (" << mass_ << " GeV/c2).";
+
+  StateVector vec;
+  vec.setPosition(TwoVector(x, y));
+  vec.setAngles(TwoVector(tx, ty));
+  vec.setM(mass_);
+  vec.setEnergy(energy);
+
+  Particle part(vec, s);
+  part.setCharge(charge_);
+  part.setPDGid(pdg_id_);
+  return part;
 }

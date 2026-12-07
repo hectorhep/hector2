@@ -54,11 +54,12 @@ int main(int argc, char* argv[]) {
                           });
 
   hector::io::Twiss twiss(twiss_file.c_str(), "IP5", max_s);
-  hector::Parameters params = twiss.parameters();
-  params.setComputeApertureAcceptance(false);
+  const auto& ref = twiss.context().reference;
+  hector::Propagator::Options prop_opts;
+  prop_opts.aperture_acceptance = false;
   //twiss.beamline()->offsetElementsAfter( 120., hector::TwoVector( -0.097, 0. ) );
 
-  hector::Propagator prop(twiss.beamline(), params);
+  hector::Propagator prop(twiss.beamline(), prop_opts);
 
   const auto& rps = twiss.beamline()->find("XRPH\\.");
 
@@ -106,9 +107,9 @@ int main(int argc, char* argv[]) {
       // disable the hadronisation
       //"HadronLevel:all = off",
   }};
-  hector::Pythia8Generator gen(params, config);
+  hector::Pythia8Generator gen(ref, config);
 
-  hector::beam::GaussianParticleGun gun(params);
+  hector::beam::GaussianParticleGun gun(ref);
   gun.smearX(0., vertex_size);
   gun.smearY(0., vertex_size);
   gun.smearTx(crossing_angle_x, beam_divergence);
@@ -137,7 +138,7 @@ int main(int argc, char* argv[]) {
       part.firstStateVector().setAngles(ang);
       part.firstStateVector().setPosition(pos);
 
-      h_xi_raw->Fill(part.firstStateVector().xi(params.beamEnergy()), ev_weight);
+      h_xi_raw->Fill(part.firstStateVector().xi(ref.energy), ev_weight);
       h_tx_raw->Fill(part.firstStateVector().Tx() * 1.e6, ev_weight);
       h_ty_raw->Fill(part.firstStateVector().Ty() * 1.e6, ev_weight);
 
@@ -150,7 +151,7 @@ int main(int argc, char* argv[]) {
           const auto rp = pot.get();
           const auto pos = part.stateVectorAt(rp->s()).position();
           h_hitmap[rp]->Fill(pos.x(), pos.y());
-          h_xi_sp[rp]->Fill(part.firstStateVector().xi(params.beamEnergy()), ev_weight);
+          h_xi_sp[rp]->Fill(part.firstStateVector().xi(ref.energy), ev_weight);
           h_tx_sp[rp]->Fill(part.firstStateVector().Tx() * 1.e6, ev_weight);
           h_ty_sp[rp]->Fill(part.firstStateVector().Ty() * 1.e6, ev_weight);
         }

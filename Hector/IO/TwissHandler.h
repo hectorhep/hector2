@@ -27,7 +27,7 @@
 #include "Hector/Apertures/ApertureType.h"
 #include "Hector/Elements/ElementFwd.h"
 #include "Hector/Elements/ElementType.h"
-#include "Hector/Parameters.h"
+#include "Hector/Reference.h"
 #include "Hector/Utils/OrderedParametersMap.h"
 #include "Hector/Utils/UnorderedParametersMap.h"
 
@@ -47,48 +47,37 @@ namespace hector::io {
     /// \param[in] ip_name Name of the interaction point
     /// \param[in] min_s Minimal s-coordinate from which the Twiss file must be parsed
     /// \param[in] max_s Maximal s-coordinate at which the Twiss file must be parsed
-    /// \param[in] params Run parameters to start from. The beam properties found in the file header (energy, mass,
-    ///            charge) override the ones given here: retrieve the effective set with parameters().
+    /// \param[in] context Lattice context to start from. The reference particle found in the file header (energy, mass,
+    ///            charge) overrides the one given here. The effective context is the one of the parsed beamline.
+    /// \param[in] correct_overlaps Split the overlapping elements, instead of raising an error?
     explicit Twiss(std::string filename,
                    std::string ip_name,
                    float max_s = -1.,
                    float min_s = 0.,
-                   const Parameters& params = Parameters());
-    /// Copy constructor (without the beamline)
-    Twiss(const Twiss&);
-    /// Copy constructor
-    Twiss(Twiss&);
+                   const LatticeContext& context = LatticeContext(),
+                   bool correct_overlaps = true);
+    Twiss(const Twiss&);  ///< Copy constructor (without the beamline)
+    Twiss(Twiss&);        ///< Copy constructor
     ~Twiss() {}
 
     /// Run parameters, as completed by the beam properties of the Twiss file header
-    const Parameters& parameters() const { return params_; }
+    const LatticeContext& context() const { return beamline()->context(); }
 
-    /// Retrieve the sequenced beamline parsed from the MAD-X Twiss file
-    Beamline* beamline() const;
-    /// Retrieve the raw beamline parsed from the MAD-X Twiss file
-    Beamline* rawBeamline() const { return raw_beamline_.get(); }
+    Beamline* beamline() const;                                    ///< Sequenced beamline parsed from the Twiss file
+    Beamline* rawBeamline() const { return raw_beamline_.get(); }  ///< Raw beamline parsed from the Twiss file
 
-    /// Get a Hector element type from a Twiss element name string
-    static element::Type findElementTypeByName(std::string name);
-    /// Get a Hector element type from a Twiss element keyword string
-    static element::Type findElementTypeByKeyword(std::string keyword);
-    /// Get a Hector element aperture type from a Twiss element apertype string
-    static aperture::Type findApertureTypeByApertype(std::string apertype);
+    static element::Type findElementTypeByName(std::string name);            ///< Element type from Twiss element name
+    static element::Type findElementTypeByKeyword(std::string keyword);      ///< Element type from Twiss elem.keyword
+    static aperture::Type findApertureTypeByApertype(std::string apertype);  ///< Aperture type from Twiss apertype
 
-    /// Print all useful information parsed from the MAD-X Twiss file
-    void printInfo() const;
-    /// List of all string variables parsed from the Twiss file
-    std::map<std::string, std::string> headerStrings() const;
-    /// List of all floating-point variables parsed from the Twiss file
-    std::map<std::string, float> headerFloats() const;
+    void printInfo() const;  ///< Print all useful information parsed from the MAD-X Twiss file
+    std::map<std::string, std::string> headerStrings() const;  ///< List of all string variables parsed from Twiss file
+    std::map<std::string, float> headerFloats() const;  ///< List of all floating-point variables parsed from Twiss file
 
   private:
-    /// A collection of values to be propagated through this parser
-    typedef std::vector<std::string> ValuesCollection;
-    /// Type of content stored in the parameters map
-    enum ValueType : short { Unknown = -1, String, Float, Integer };
-    /// Human-readable printout of a value type
-    friend std::ostream& operator<<(std::ostream&, const ValueType&);
+    typedef std::vector<std::string> ValuesCollection;  ///< Collection of values to be propagated through this parser
+    enum ValueType : short { Unknown = -1, String, Float, Integer };   ///< Type of content stored in the parameters map
+    friend std::ostream& operator<<(std::ostream&, const ValueType&);  ///< Human-readable printout of a value type
 
     void parseHeader();
     void parseElementsFields();
@@ -110,7 +99,6 @@ namespace hector::io {
 
     std::string ip_name_;
     float min_s_;
-    Parameters params_;
 
     static std::regex rgx_typ_, rgx_hdr_, rgx_elm_hdr_;
     static std::regex rgx_drift_name_, rgx_ip_name_, rgx_monitor_name_;

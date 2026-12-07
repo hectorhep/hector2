@@ -24,16 +24,17 @@
 #include "Hector/Beamline.h"
 #include "Hector/Elements/Drift.h"
 #include "Hector/Exception.h"
-#include "Hector/Parameters.h"
 #include "Hector/Particle.h"
 #include "Hector/Utils/String.h"
 
 using namespace hector;
 
-Beamline::Beamline() : max_length_(0.) {}
-
 Beamline::Beamline(const Beamline& rhs, bool copy_elements)
-    : max_length_(rhs.max_length_), correct_overlaps_(rhs.correct_overlaps_), ip_(rhs.ip_), markers_(rhs.markers_) {
+    : max_length_(rhs.max_length_),
+      correct_overlaps_(rhs.correct_overlaps_),
+      context_(rhs.context_),
+      ip_(rhs.ip_),
+      markers_(rhs.markers_) {
   clear();
   if (copy_elements)
     setElements(rhs);
@@ -175,11 +176,11 @@ element::Elements Beamline::find(const std::string& regex) {
   }
 }
 
-Matrix Beamline::matrix(const Parameters& params, double eloss, double mp, int qp) const {
+Matrix Beamline::matrix(double eloss, double mp, int qp) const {
   Matrix out = Matrix::Identity(6, 6);
 
   for (const auto& elem : elements_) {
-    const auto& mat = elem->matrix(params, eloss, mp, qp);
+    const auto& mat = elem->matrix(context_, eloss, mp, qp);
     H_INFO << "Multiplication by transfer matrix of element \"" << elem->name() << "\".\n"
            << " value: " << mat;
     out = out * mat;

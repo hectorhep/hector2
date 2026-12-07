@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <ctime>
 #include <iostream>
 
@@ -34,7 +35,6 @@
 #include "Hector/Elements/Quadrupole.h"
 #include "Hector/Exception.h"
 #include "Hector/IO/TwissHandler.h"
-#include "Hector/Parameters.h"
 #include "Hector/Utils/String.h"
 
 using namespace hector;
@@ -51,32 +51,40 @@ std::regex Twiss::rgx_ip_name_("IP[0-9]");
 std::regex Twiss::rgx_monitor_name_("BPM.+");
 std::regex Twiss::rgx_rect_coll_name_("T[C,A].*\\.\\d[L,R]\\d\\.?(B[1-9])?");
 
-Twiss::Twiss(std::string filename, std::string ip_name, float max_s, float min_s, const Parameters& params)
-    : in_file_(filename), ip_name_(ip_name), min_s_(min_s), params_(params) {
+Twiss::Twiss(std::string filename,
+             std::string ip_name,
+             float max_s,
+             float min_s,
+             const LatticeContext& context,
+             bool correct_overlaps)
+    : in_file_(filename), ip_name_(ip_name), min_s_(min_s) {
   if (!in_file_.is_open())
     throw H_ERROR << "Failed to open the Twiss file \"" << filename << "\"\n\tPlease check the path!";
   parseHeader();
 
   raw_beamline_ = std::unique_ptr<Beamline>(new Beamline(max_s - min_s));
-  raw_beamline_->setCorrectOverlaps(params_.correctBeamlineOverlaps());
+  raw_beamline_->setCorrectOverlaps(correct_overlaps);
   if (max_s < 0. && header_float_.hasKey("length"))
     raw_beamline_->setLength(header_float_.get("length"));
-  if (header_float_.hasKey("energy") && params_.beamEnergy() != header_float_.get("energy")) {
-    params_.setBeamEnergy(header_float_.get("energy"));
-    H_WARNING << "Beam energy changed to " << params_.beamEnergy() << " GeV to match Twiss optics parameters.";
+
+  // the reference particle is the one of the optics: the header has precedence on the default one
+  // (the header values are stored in single precision, hence the tolerance)
+  auto ctx = context;
+  const auto differs = [](double a, double b) { return std::abs(a - b) > 1.e-6 * std::max(std::abs(a), std::abs(b)); };
+  if (header_float_.hasKey("energy") && differs(ctx.reference.energy, header_float_.get("energy"))) {
+    ctx.reference.energy = header_float_.get("energy");
+    H_WARNING << "Reference energy changed to " << ctx.reference.energy << " GeV to match Twiss optics parameters.";
   }
-  if (header_float_.hasKey("mass") && params_.beamParticlesMass() != header_float_.get("mass")) {
-    params_.setBeamParticlesMass(header_float_.get("mass"));
-    H_WARNING << "Beam particles mass changed to " << params_.beamParticlesMass()
-              << " GeV to match Twiss optics parameters.";
+  if (header_float_.hasKey("mass") && differs(ctx.reference.mass, header_float_.get("mass"))) {
+    ctx.reference.mass = header_float_.get("mass");
+    H_WARNING << "Reference mass changed to " << ctx.reference.mass << " GeV to match Twiss optics parameters.";
   }
-  if (header_float_.hasKey("charge") &&
-      params_.beamParticlesCharge() != static_cast<int>(header_float_.get("charge"))) {
-    params_.setBeamParticlesCharge(static_cast<int>(header_float_.get("charge")));
-    H_WARNING << "Beam particles charge changed to " << params_.beamParticlesCharge()
-              << " e to match Twiss optics parameters.";
+  if (header_float_.hasKey("charge") && ctx.reference.charge != static_cast<int>(header_float_.get("charge"))) {
+    ctx.reference.charge = static_cast<int>(header_float_.get("charge"));
+    H_WARNING << "Reference charge changed to " << ctx.reference.charge << " e to match Twiss optics parameters.";
   }
-  params_.validate();
+  ctx.reference.validate();
+  raw_beamline_->setContext(ctx);
 
   parseElementsFields();
 
@@ -90,15 +98,14 @@ Twiss::Twiss(std::string filename, std::string ip_name, float max_s, float min_s
 }
 
 Twiss::Twiss(const Twiss& rhs)
-    : interaction_point_(rhs.interaction_point_), ip_name_(rhs.ip_name_), min_s_(rhs.min_s_), params_(rhs.params_) {}
+    : interaction_point_(rhs.interaction_point_), ip_name_(rhs.ip_name_), min_s_(rhs.min_s_) {}
 
 Twiss::Twiss(Twiss& rhs)
     : beamline_(std::move(rhs.beamline_)),
       raw_beamline_(std::move(rhs.raw_beamline_)),
       interaction_point_(rhs.interaction_point_),
       ip_name_(rhs.ip_name_),
-      min_s_(rhs.min_s_),
-      params_(rhs.params_) {}
+      min_s_(rhs.min_s_) {}
 
 Beamline* Twiss::beamline() const {
   if (!beamline_) {

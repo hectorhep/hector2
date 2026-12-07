@@ -19,19 +19,18 @@
 #include "Hector/Elements/Dipole.h"
 #include "Hector/Elements/Drift.h"
 #include "Hector/Exception.h"
-#include "Hector/Parameters.h"
 #include "Hector/Utils/StateVector.h"
 
 using namespace hector;
 using namespace hector::element;
 
-Matrix SectorDipole::matrix(const Parameters& params, double eloss, double mp, int qp) const {
+Matrix SectorDipole::matrix(const LatticeContext& ctx, double eloss, double mp, int qp) const {
   Matrix mat = Drift::genericMatrix(length_);
 
-  if (!params.enableDipoles())
+  if (!ctx.model.dipoles)
     return mat;
 
-  const double ke = fieldStrength(params, eloss, mp, qp);
+  const double ke = fieldStrength(ctx, eloss, mp, qp);
   if (ke == 0.) {  // simple drift matrix
     H_DEBUG << "Sector dipole " << name_ << " has no effect. Treating it as a drift.";
     return mat;
@@ -39,13 +38,13 @@ Matrix SectorDipole::matrix(const Parameters& params, double eloss, double mp, i
 
   const double radius = 1. / ke;
   const double theta = length_ * ke, s_theta = sin(theta), c_theta = cos(theta);
-  const double inv_energy = 1. / params.beamEnergy();
+  const double inv_energy = 1. / ctx.reference.energy;
 
   mat(StateVector::X, StateVector::X) = c_theta;
   mat(StateVector::X, StateVector::TX) = s_theta * radius;
   mat(StateVector::TX, StateVector::X) = s_theta * (-ke);
   mat(StateVector::TX, StateVector::TX) = c_theta;
-  if (params.useRelativeEnergy()) {
+  if (ctx.model.relative_energy) {
     const double simp = 2. * radius * pow(sin(theta * 0.5), 2) * inv_energy;
     // numerically stable version of ( r/E₀ )*( 1-cos θ )
     mat(StateVector::X, StateVector::E) = simp;
@@ -54,13 +53,13 @@ Matrix SectorDipole::matrix(const Parameters& params, double eloss, double mp, i
   return mat;
 }
 
-Matrix RectangularDipole::matrix(const Parameters& params, double eloss, double mp, int qp) const {
+Matrix RectangularDipole::matrix(const LatticeContext& ctx, double eloss, double mp, int qp) const {
   Matrix mat = Drift::genericMatrix(length_);
 
-  if (!params.enableDipoles())
+  if (!ctx.model.dipoles)
     return mat;
 
-  const double ke = fieldStrength(params, eloss, mp, qp);
+  const double ke = fieldStrength(ctx, eloss, mp, qp);
   if (ke == 0.) {  // simple drift matrix
     H_DEBUG << "Rectangular dipole " << name_ << " has no effect. Treating it as a drift.";
     return mat;
@@ -69,7 +68,7 @@ Matrix RectangularDipole::matrix(const Parameters& params, double eloss, double 
   const double radius = 1. / ke;
   const double theta = length_ * ke, s_theta = sin(theta), c_theta = cos(theta);
   //std::cout << name_ << "|" << eloss << "|" << radius << "|" << ke << "|" << theta << "|" << s_theta << "|" << c_theta << std::endl;
-  const double inv_energy = 1. / params.beamEnergy();
+  const double inv_energy = 1. / ctx.reference.energy;
   // numerically stable version of ( r/E₀ )*( 1-cos θ )
   const double simp = 2. * radius * pow(sin(theta * 0.5), 2) * inv_energy;
 
@@ -80,7 +79,7 @@ Matrix RectangularDipole::matrix(const Parameters& params, double eloss, double 
   mat(StateVector::X, StateVector::E) = simp;
   mat(StateVector::TX, StateVector::E) = s_theta * inv_energy;
 
-  if (params.useRelativeEnergy()) {
+  if (ctx.model.relative_energy) {
     Matrix ef_matrix = Matrix::Identity(6, 6);
     const double t_theta_half_ke = ke * tan(theta * 0.5);
     ef_matrix(StateVector::TX, StateVector::X) = +t_theta_half_ke;

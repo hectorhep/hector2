@@ -21,7 +21,6 @@
 #include "Hector/Beamline.h"
 #include "Hector/Elements/Element.h"
 #include "Hector/Exception.h"
-#include "Hector/Parameters.h"
 #include "Hector/ParticleStoppedException.h"
 #include "Hector/Propagator.h"
 
@@ -30,8 +29,9 @@ using namespace hector;
 void Propagator::propagate(Particle& part, double s_max) const {
   part.clear();
 
-  const double energy_loss = (params_.useRelativeEnergy()) ? params_.beamEnergy() - part.lastStateVector().energy()
-                                                           : part.lastStateVector().energy();
+  const auto& ctx = beamline_->context();
+  const double energy_loss = (ctx.model.relative_energy) ? ctx.reference.energy - part.lastStateVector().energy()
+                                                         : part.lastStateVector().energy();
 
   const double first_s = part.firstS();
 
@@ -77,7 +77,7 @@ void Propagator::propagate(Particle& part, double s_max) const {
 
       part.addPosition(out_pos.s(), out_pos.stateVector());
 
-      if (!params_.computeApertureAcceptance())
+      if (!options_.aperture_acceptance)
         continue;
 
       const auto& aper = prev_elem->aperture();
@@ -134,12 +134,13 @@ Particle::Position Propagator::propagateThrough(const Particle::Position& ini_po
   try {
     // Element misalignment (transverse offset/axis tilt wrt reference trajectory)
     const TwoVector offset = elem->position(), tilt = elem->angles();
-    const double e_ref = (params_.useRelativeEnergy() && params_.energyDeviation()) ? params_.beamEnergy() : 0.;
+    const auto& ctx = beamline_->context();
+    const double e_ref = (ctx.model.relative_energy && ctx.model.energy_deviation) ? ctx.reference.energy : 0.;
     const StateVector shift_in(offset, tilt, e_ref, 0.);
     const StateVector shift_out(offset + elem->length() * tilt, tilt, e_ref, 0.);
-    Vector prop = elem->matrix(params_, eloss, ini_pos.stateVector().m(), qp) *
-                      (ini_pos.stateVector().vector() - shift_in.vector()) +
-                  shift_out.vector();
+    Vector prop =
+        elem->matrix(ctx, eloss, ini_pos.stateVector().m(), qp) * (ini_pos.stateVector().vector() - shift_in.vector()) +
+        shift_out.vector();
 
     if (Exception::loggingThreshold() >= ExceptionType::debug)
       H_DEBUG << "Propagating particle of mass " << ini_pos.stateVector().m() << " GeV"
@@ -148,7 +149,7 @@ Particle::Position Propagator::propagateThrough(const Particle::Position& ini_po
               << "through " << elem->type() << " element \"" << elem->name() << "\" "
               << "at s = " << elem->s() << " m, "
               << "of length " << elem->length() << " m,\n\t"
-              << "and with transfer matrix:" << elem->matrix(params_, eloss, ini_pos.stateVector().m(), qp) << "\t"
+              << "and with transfer matrix:" << elem->matrix(ctx, eloss, ini_pos.stateVector().m(), qp) << "\t"
               << "Resulting state vector:" << prop.transpose();
 
     // perform the propagation (assuming that mass is conserved...)

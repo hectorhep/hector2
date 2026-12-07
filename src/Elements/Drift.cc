@@ -17,7 +17,6 @@
  */
 
 #include "Hector/Elements/Drift.h"
-#include "Hector/Parameters.h"
 #include "Hector/Utils/StateVector.h"
 
 using namespace hector;
@@ -28,7 +27,7 @@ Drift::Drift(const std::string& name, double spos, double length) : Element(aDri
 Drift::Drift(const std::string& name, const Type& type, double spos, double length)
     : Element(type, name, spos, length) {}
 
-Matrix Drift::matrix(const Parameters&, double, double, int) const { return genericMatrix(length_); }
+Matrix Drift::matrix(const LatticeContext&, double, double, int) const { return genericMatrix(length_); }
 
 Matrix Drift::genericMatrix(double length) {
   Matrix mat = Matrix::Identity(6, 6);

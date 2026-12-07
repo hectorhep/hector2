@@ -31,8 +31,8 @@ int main(int argc, char* argv[]) {
                      },
                      {});
 
-  const hector::Parameters params;  // default beam
-  hector::io::LHE parser(lhe_file.c_str(), params);
+  const hector::Reference ref;  // default beam
+  hector::io::LHE parser(lhe_file.c_str(), ref);
 
   parser.printInfo();
 

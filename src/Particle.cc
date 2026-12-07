@@ -19,7 +19,6 @@
 #include <iterator>
 
 #include "Hector/Exception.h"
-#include "Hector/Parameters.h"
 #include "Hector/Particle.h"
 #include "Hector/Utils/String.h"
 

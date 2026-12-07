@@ -23,7 +23,6 @@
 #include <stdexcept>
 
 #include "Hector/Exception.h"
-#include "Hector/Parameters.h"
 #include "Hector/Utils/ArgsParser.h"
 #include "Hector/Utils/String.h"
 

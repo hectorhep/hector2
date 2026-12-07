@@ -17,20 +17,20 @@
  */
 
 #include <Hector/Exception.h>
-#include <Hector/Parameters.h>
+#include <Hector/Reference.h>
 #include <Pythia8/Event.h>
 
 #include "HectorAddOns/Pythia8/Pythia8Generator.h"
 
 using namespace hector;
 
-Pythia8Generator::Pythia8Generator(const Parameters& params, const std::vector<std::string>& commands)
+Pythia8Generator::Pythia8Generator(const Reference& ref, const std::vector<std::string>& commands)
     : pythia_(new Pythia8::Pythia) {
   // specify the incoming state
   pythia_->settings.mode("Beams:idA", 2212);
   pythia_->settings.mode("Beams:idB", 2212);
   // one may also consider the asymmetric energies in the future
-  pythia_->settings.parm("Beams:eCM", 2. * params.beamEnergy());
+  pythia_->settings.parm("Beams:eCM", 2. * ref.energy);
   // parameterise the generator
   for (const auto& param : commands)
     if (!pythia_->readString(param.c_str()))

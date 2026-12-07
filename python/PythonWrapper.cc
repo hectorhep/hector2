@@ -23,10 +23,10 @@
 #include "Hector/Exception.h"
 #include "Hector/IO/HBLFileHandler.h"
 #include "Hector/IO/TwissHandler.h"
-#include "Hector/Parameters.h"
 #include "Hector/Particle.h"
 #include "Hector/ParticleStoppedException.h"
 #include "Hector/Propagator.h"
+#include "Hector/Reference.h"
 #include "Hector/Utils/BeamProducer.h"
 #include "Hector/Utils/StateVector.h"
 
@@ -56,7 +56,7 @@ namespace boost {
 BOOST_PYTHON_MEMBER_FUNCTION_OVERLOADS(particle_add_position_pos_overloads, addPosition, 1, 2)
 BOOST_PYTHON_MEMBER_FUNCTION_OVERLOADS(particle_add_position_vec_overloads, addPosition, 2, 3)
 BOOST_PYTHON_MEMBER_FUNCTION_OVERLOADS(beamline_dump_overloads, dump, 0, 2)
-BOOST_PYTHON_MEMBER_FUNCTION_OVERLOADS(beamline_matrix, matrix, 2, 4)
+BOOST_PYTHON_MEMBER_FUNCTION_OVERLOADS(beamline_matrix, matrix, 1, 3)
 BOOST_PYTHON_MEMBER_FUNCTION_OVERLOADS(element_matrix, matrix, 2, 4)
 
 namespace {
@@ -153,10 +153,10 @@ namespace {
         return n();
       return hector::element::ElementBase::clone();
     }
-    hector::Matrix matrix(const hector::Parameters& params, double eloss, double mp, int qp) const override {
+    hector::Matrix matrix(const hector::LatticeContext& ctx, double eloss, double mp, int qp) const override {
       if (py::override m = this->get_override("matrix"))
-        return m(params, eloss, mp, qp);
-      return hector::element::ElementBase::matrix(params, eloss, mp, qp);
+        return m(ctx, eloss, mp, qp);
+      return hector::element::ElementBase::matrix(ctx, eloss, mp, qp);
     }
   };
   template <class T, class init = py::init<std::string, double, double, double> >
@@ -262,31 +262,24 @@ BOOST_PYTHON_MODULE(pyhector) {
   py::register_exception_translator<hector::Exception>(&translate_exception);
   py::register_exception_translator<hector::ParticleStoppedException>(&translate_ps_exception);
 
-  //----- RUN PARAMETERS
+  //----- REFERENCE PARTICLE AND TRANSPORT MODEL
 
-  py::class_<hector::Parameters>("Parameters", "Run parameters (a plain value, handed down explicitly)", py::init<>())
-      .add_property("beamEnergy",
-                    &hector::Parameters::beamEnergy,
-                    &hector::Parameters::setBeamEnergy,
-                    "Default beam energy (in GeV)")
-      .add_property("beamParticlesMass",
-                    &hector::Parameters::beamParticlesMass,
-                    &hector::Parameters::setBeamParticlesMass,
-                    "Default beam particles mass (in GeV/c2)")
-      .add_property("beamParticlesCharge",
-                    &hector::Parameters::beamParticlesCharge,
-                    &hector::Parameters::setBeamParticlesCharge,
-                    "Default beam particles charge (in e)")
-      .add_property(
-          "useRelativeEnergy", &hector::Parameters::useRelativeEnergy, &hector::Parameters::setUseRelativeEnergy)
-      .add_property("correctBeamlineOverlaps",
-                    &hector::Parameters::correctBeamlineOverlaps,
-                    &hector::Parameters::setCorrectBeamlineOverlaps)
-      .add_property("computeApertureAcceptance",
-                    &hector::Parameters::computeApertureAcceptance,
-                    &hector::Parameters::setComputeApertureAcceptance)
-      .add_property("enableKickers", &hector::Parameters::enableKickers, &hector::Parameters::setEnableKickers)
-      .add_property("enableDipoles", &hector::Parameters::enableDipoles, &hector::Parameters::setEnableDipoles);
+  py::class_<hector::Reference>("Reference", "Reference (design) particle of a lattice", py::init<>())
+      .def_readwrite("energy", &hector::Reference::energy, "Energy (in GeV)")
+      .def_readwrite("mass", &hector::Reference::mass, "Mass (in GeV/c2)")
+      .def_readwrite("charge", &hector::Reference::charge, "Electric charge (in e)")
+      .def("energyFromXi", &hector::Reference::energyFromXi)
+      .def("xiFromEnergy", &hector::Reference::xiFromEnergy)
+      .def("validate", &hector::Reference::validate);
+  py::class_<hector::TransportModel>(
+      "TransportModel", "Choices made for the transport through the lattice", py::init<>())
+      .def_readwrite("relativeEnergy", &hector::TransportModel::relative_energy)
+      .def_readwrite("energyDeviation", &hector::TransportModel::energy_deviation)
+      .def_readwrite("dipoles", &hector::TransportModel::dipoles)
+      .def_readwrite("kickers", &hector::TransportModel::kickers);
+  py::class_<hector::LatticeContext>("LatticeContext", "Reference particle and transport model", py::init<>())
+      .def_readwrite("reference", &hector::LatticeContext::reference)
+      .def_readwrite("model", &hector::LatticeContext::model);
 
   //----- BEAM PROPERTIES
 
@@ -332,7 +325,8 @@ BOOST_PYTHON_MODULE(pyhector) {
 
   //----- BEAM PRODUCERS
 
-  py::class_<hector::beam::GaussianParticleGun>("GaussianParticleGun", py::init<const hector::Parameters&>())
+  py::class_<hector::beam::GaussianParticleGun>("GaussianParticleGun",
+                                                py::init<const hector::Reference&, py::optional<unsigned long long> >())
       .def("shoot", &hector::beam::GaussianParticleGun::shoot, "Shoot a single particle")
       .add_property("mass",
                     &hector::beam::GaussianParticleGun::particleMass,
@@ -386,7 +380,7 @@ BOOST_PYTHON_MODULE(pyhector) {
       "Element", "A base beamline element object", py::no_init)
       .def("matrix",
            py::pure_virtual(&hector::element::ElementBase::matrix),
-           (py::arg("parameters"),
+           (py::arg("context"),
             py::arg("energy loss"),
             py::arg("particle mass (in GeV/c2)") = -1.,  // negative: the beam particles mass
             py::arg("particle charge (in e)") = 0))      // null: the beam particles charge
@@ -521,8 +515,7 @@ BOOST_PYTHON_MODULE(pyhector) {
 
   void (hector::Propagator::*propagate_single)(hector::Particle&, double) const = &hector::Propagator::propagate;
   void (hector::Propagator::*propagate_multi)(hector::Particles&, double) const = &hector::Propagator::propagate;
-  py::class_<hector::Propagator>(
-      "Propagator", "Beamline propagation helper class", py::init<const hector::Beamline*, const hector::Parameters&>())
+  py::class_<hector::Propagator>("Propagator", "Beamline propagation helper class", py::init<const hector::Beamline*>())
       .def("propagate",
            propagate_single,
            "Propagate a single particle into the beamline",
@@ -534,13 +527,13 @@ BOOST_PYTHON_MODULE(pyhector) {
 
   //----- I/O HANDLERS
 
-  py::class_<hector::io::Twiss>("Twissparser",
-                                "A Twiss files parser",
-                                py::init<const char*, const char*, py::optional<double, double, hector::Parameters> >())
-      .add_property(
-          "parameters",
-          py::make_function(&hector::io::Twiss::parameters, py::return_value_policy<py::copy_const_reference>()),
-          "Run parameters, completed by the beam properties of the Twiss file header")
+  py::class_<hector::io::Twiss>(
+      "Twissparser",
+      "A Twiss files parser",
+      py::init<const char*, const char*, py::optional<double, double, hector::LatticeContext, bool> >())
+      .add_property("context",
+                    py::make_function(&hector::io::Twiss::context, py::return_value_policy<py::copy_const_reference>()),
+                    "Lattice context, with the reference particle of the Twiss file header")
       .add_property(
           "beamline",
           py::make_function(&hector::io::Twiss::beamline, py::return_value_policy<py::reference_existing_object>()),

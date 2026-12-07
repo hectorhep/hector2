@@ -24,10 +24,10 @@
 using namespace hector;
 using namespace hector::element;
 
-Matrix HorizontalQuadrupole::matrix(const Parameters& params, double eloss, double mp, int qp) const {
+Matrix HorizontalQuadrupole::matrix(const LatticeContext& ctx, double eloss, double mp, int qp) const {
   Matrix mat = Drift::genericMatrix(length_);
 
-  const double ke = fieldStrength(params, eloss, mp, qp);  // should be negative
+  const double ke = fieldStrength(ctx, eloss, mp, qp);  // should be negative
   if (ke > 0.)
     throw H_ERROR << "Magnetic strength for horizontal quadrupole " << name_ << " should be negative!\n\t"
                   << "Value = " << ke << ".";
@@ -53,10 +53,10 @@ Matrix HorizontalQuadrupole::matrix(const Parameters& params, double eloss, doub
   return mat;
 }
 
-Matrix VerticalQuadrupole::matrix(const Parameters& params, double eloss, double mp, int qp) const {
+Matrix VerticalQuadrupole::matrix(const LatticeContext& ctx, double eloss, double mp, int qp) const {
   Matrix mat = Drift::genericMatrix(length_);
 
-  const double ke = fieldStrength(params, eloss, mp, qp);
+  const double ke = fieldStrength(ctx, eloss, mp, qp);
   if (ke < 0.)
     throw H_ERROR << "Magnetic strength for vertical quadrupole " << name_ << " should be positive!\n\t"
                   << "Value = " << ke << ".";

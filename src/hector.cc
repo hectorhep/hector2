@@ -46,7 +46,7 @@ int main(int argc, char* argv[]) {
                      });
 
   hector::io::Twiss parser(twiss_file.c_str(), ip.c_str(), max_s, min_s);
-  const auto& params = parser.parameters();  // defaults, completed by the beam properties of the Twiss file
+  const auto& ref = parser.context().reference;  // reference particle of the optics (Twiss file header)
   parser.printInfo();
   H_INFO.log([&](auto& log) {
     log << "\n"
@@ -71,16 +71,15 @@ int main(int argc, char* argv[]) {
   });
   //parser.beamline()->dump();
 
-  H_INFO << "beamline matrix at s = " << max_s
-         << " m: " << parser.beamline()->matrix(params, 0., params.beamParticlesMass(), +1);
+  H_INFO << "beamline matrix at s = " << max_s << " m: " << parser.beamline()->matrix(0., ref.mass, +1);
 
   if (shoot) {
-    hector::Propagator prop(parser.beamline(), params);
+    hector::Propagator prop(parser.beamline());
     //parser.beamline()->dump();
 
-    hector::beam::GaussianParticleGun gun(params);
-    gun.smearEnergy(params.beamEnergy(), params.beamEnergy() * 0.);
-    //hector::beam::TXscanner gun(num_part, params.beamEnergy(), 0., 1.);
+    hector::beam::GaussianParticleGun gun(ref);
+    gun.smearEnergy(ref.energy, 0.);
+    //hector::beam::TXscanner gun(num_part, ref.energy, 0., 1.);
     map<string, unsigned int> stopping_elements;
     for (unsigned int i = 0; i < num_part; ++i) {
       hector::Particle p = gun.shoot();

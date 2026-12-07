@@ -19,13 +19,20 @@
 #ifndef Hector_Utils_BeamProducer
 #define Hector_Utils_BeamProducer
 
+#include <cstdint>
+#include <memory>
 #include <random>
 #include <vector>
 
-#include "Hector/Parameters.h"
 #include "Hector/Particle.h"
+#include "Hector/Reference.h"
+#include "Hector/Utils/Distribution.h"
 
 /// Generator for beam of particles
+namespace hector {
+  class Beamline;
+}
+
 namespace hector::beam {
   /// Lower and upper limits
   typedef std::pair<float, float> params_t;
@@ -42,31 +49,22 @@ namespace hector::beam {
                   float e_end = 0.,
                   float s_ini = 0.)
         : num_part_(num_part),
-          num_gen_(0),
           p1_(p1_ini, (p1_end == 999.) ? p1_ini : p1_end),
           p2_(p2_ini, (p2_end == 999.) ? p2_ini : p2_end),
           e_(e_ini, e_end),
           s_(s_ini, s_ini) {}
-    /// Get the next event number to scan
-    unsigned short next();
+    unsigned short next();  ///< Get the next event number to scan
     /// Number of particles to generate to perform a full scan
     unsigned short numScanParticles() const { return num_part_; }
-    /// Generate a new particle
-    virtual Particle shoot() = 0;
+    virtual Particle shoot() = 0;  ///< Generate a new particle
 
   protected:
-    /// Number of particles to generate to perform a full scan
-    unsigned short num_part_;
-    /// Number of particles already generated in the scan
-    unsigned short num_gen_;
-    /// Lower and upper limits for the first scan parameter
-    params_t p1_;
-    /// Lower and upper limits for the second scan parameter
-    params_t p2_;
-    /// Lower and upper limits on the beam energy
-    params_t e_;
-    /// Lower and upper limits for the s coordinate to generate
-    params_t s_;
+    unsigned short num_part_;    ///< Number of particles to generate to perform a full scan
+    unsigned short num_gen_{0};  ///< Number of particles already generated in the scan
+    params_t p1_;                ///< Lower and upper limits for the first scan parameter
+    params_t p2_;                ///< Lower and upper limits for the second scan parameter
+    params_t e_;                 ///< Lower and upper limits on the beam energy
+    params_t s_;                 ///< Lower and upper limits for the s coordinate to generate
   };
 
   /// Beam of particles to scan the optics following the x axis
@@ -132,14 +130,14 @@ namespace hector::beam {
   class Xiscanner : public LinearScanner {
   public:
     /// Class constructor
-    /// \param[in] params Run parameters (reference beam energy and particles mass)
+    /// \param[in] ref Reference particle (beam energy and particles mass)
     /// \param[in] num_part number of particles to generate for a full scan
     /// \param[in] xi_min minimal parameter value
     /// \param[in] xi_max maximal parameter value
     /// \param[in] x horizontal particle position
     /// \param[in] y vertical particle position
     /// \param[in] s_ini initial s position
-    Xiscanner(const Parameters& params,
+    Xiscanner(const Reference& ref,
               unsigned short num_part,
               float xi_min,
               float xi_max,
@@ -152,128 +150,83 @@ namespace hector::beam {
     float mass_;  ///< particles mass (GeV/c2)
   };
 
-  /// A generic templated particle gun
-  template <class T>
-  class ParticleGun {
+  /// A beam of particles, shot with a given energy or spectrum
+  ///
+  /// The reference particle of a lattice (see Beamline::reference) gives the meaning of the \f$ \xi \f$ spectrum.
+  /// By default, the particles are those of the reference, shot at its energy from the origin, along the axis.
+  /// \code
+  /// beam::Gun gun(*twiss.beamline(), 42);                         // seeded: the sequence is reproducible
+  /// gun.setXiSpectrum(beam::PowerLaw(1.2, 0.02, 0.2));            // 0.02 < xi < 0.2, as xi^-1.2
+  /// gun.setX(beam::Gaussian(0., 10.e-6)).setTx(beam::Gaussian(191.5e-6, 20.e-6));
+  /// \endcode
+  /// \note Not thread-safe: each thread shoots with its own gun (and seed).
+  class Gun {
   public:
-    /// Class constructor
-    /// \param[in] params Run parameters (beam energy, particles mass and charge)
-    explicit ParticleGun(const Parameters& params)
-        : beam_energy_(params.beamEnergy()),
-          e_(parameters(params.beamEnergy(), params.beamEnergy())),
-          s_(parameters(0., 0.)),
-          x_(parameters(0., 0.)),
-          y_(parameters(0., 0.)),
-          tx_(parameters(0., 0.)),
-          ty_(parameters(0., 0.)),
-          mass_(params.beamParticlesMass()),
-          charge_(params.beamParticlesCharge()) {
-      rngs_[0] = T(s_.first, s_.second);
-      rngs_[1] = T(x_.first, x_.second);
-      rngs_[2] = T(y_.first, y_.second);
-      rngs_[3] = T(tx_.first, tx_.second);
-      rngs_[4] = T(ty_.first, ty_.second);
-      rngs_[5] = T(e_.first, e_.second);
-    }
+    /// Build a gun of reference particles
+    /// \param[in] ref Reference particle, the one of the lattice the particles are propagated through
+    /// \param[in] seed Seed of the random number generator
+    explicit Gun(const Reference& ref, std::uint64_t seed = 1);
+    /// Build a gun of reference particles for a beamline
+    explicit Gun(const Beamline& bl, std::uint64_t seed = 1);
+    virtual ~Gun() = default;
 
-    /// Generate one particle according to the templated distribution
-    Particle shoot() {
-      StateVector vec;
-      const float s = rngs_[0](gen_), x = rngs_[1](gen_), y = rngs_[2](gen_), tx = rngs_[3](gen_), ty = rngs_[4](gen_),
-                  e = rngs_[5](gen_);
-      vec.setPosition(TwoVector(x, y));
-      vec.setAngles(TwoVector(tx, ty));
-      vec.setM(mass_);
-      vec.setEnergy(e);
+    /// Generate one particle
+    Particle shoot();
+    /// Reset the random number generator
+    void seed(std::uint64_t seed) { gen_.seed(seed); }
 
-      Particle p(vec, s);
-      p.setCharge(charge_);
-      return p;
-    }
+    /// Reference particle
+    const Reference& reference() const { return ref_; }
 
-    //----- Full beam information
+    /// Set the distribution of the initial longitudinal position (m)
+    Gun& setS(const Distribution& dist);
+    /// Set the distribution of the initial horizontal position (m)
+    Gun& setX(const Distribution& dist);
+    /// Set the distribution of the initial vertical position (m)
+    Gun& setY(const Distribution& dist);
+    /// Set the distribution of the initial horizontal angle (rad)
+    Gun& setTx(const Distribution& dist);
+    /// Set the distribution of the initial vertical angle (rad)
+    Gun& setTy(const Distribution& dist);
+    /// Set the spectrum as the distribution of the relative energy loss \f$ \xi \f$ with respect to the reference
+    Gun& setXiSpectrum(const Distribution& dist);
+    /// Set the spectrum as the distribution of the absolute energy (GeV)
+    Gun& setEnergySpectrum(const Distribution& dist);
 
-    /// Set the parameters to the initial beam energy distribution
-    void setEparams(float e1, float e2) { e_ = params_t(e1, e2); }
-    /// Set the lower and upper limits to the initial beam energy distribution
-    void setElimits(float e1, float e2 = -1.) {
-      if (e2 < 0)
-        e2 = e1;  // energies are supposingly positive
-      e_ = parameters(e1, e2);
-    }
-
-    /// Set the parameters to the initial longitudinal beam position distribution
-    void setSparams(float s1, float s2) { s_ = params_t(s1, s2); }
-    /// Set the lower and upper limits to the initial longitudinal beam position distribution
-    void setSlimits(float s1, float s2) { s_ = parameters(s1, s2); }
-
-    /// Set the parameters to the horizontal beam position distribution
-    void setXparams(float x1, float x2) { x_ = params_t(x1, x2); }
-    /// Set the lower and upper limits to the horizontal beam position distribution
-    void setXlimits(float x1, float x2) { x_ = parameters(x1, x2); }
-
-    /// Set the parameters to the vertical beam position distribution
-    void setYparams(float y1, float y2) { y_ = params_t(y1, y2); }
-    /// Set the lower and upper limits to the vertical beam position distribution
-    void setYlimits(float y1, float y2) { y_ = parameters(y1, y2); }
-
-    /// Set the parameters to the horizontal angular distribution
-    void setTXparams(float tx1, float tx2) { tx_ = params_t(tx1, tx2); }
-    /// Set the lower and upper limits to the horizontal angular distribution
-    void setTXlimits(float tx1, float tx2) { tx_ = parameters(tx1, tx2); }
-
-    /// Set the parameters to the vertical angular distribution
-    void setTYparams(float ty1, float ty2) { ty_ = params_t(ty1, ty2); }
-    /// Set the lower and upper limits to the vertical angular parameter distribution
-    void setTYlimits(float ty1, float ty2) { ty_ = parameters(ty1, ty2); }
-
-    //----- Single particle information
-
-    /// Outgoing particles' mass (in GeV)
-    float particleMass() const { return mass_; }
-    /// Set the outgoing particles' mass (in GeV)
-    void setParticleMass(float mass) { mass_ = mass; }
-    /// Outgoing particles' charge (in e)
-    float particleCharge() const { return charge_; }
-    /// Set the outgoing particles' charge (in e)
-    void setParticleCharge(float q) { charge_ = q; }
-
-  protected:
-    float beam_energy_;
+    /// Particles mass (GeV/c2)
+    double particleMass() const { return mass_; }
+    /// Set the particles mass (GeV/c2)
+    void setParticleMass(double mass) { mass_ = mass; }
+    /// Particles charge (e)
+    int particleCharge() const { return charge_; }
+    /// Set the particles charge (e)
+    void setParticleCharge(int charge) { charge_ = charge; }
+    /// Particles PDG id
+    int particlePDGid() const { return pdg_id_; }
+    /// Set the particles PDG id
+    void setParticlePDGid(int pdg_id) { pdg_id_ = pdg_id; }
 
   private:
-    /// Translate lower and upper limits into parameters to give to the random generator
-    params_t parameters(float lim1, float lim2) { return params_t(lim1, lim2); }
-
-    std::array<T, 6> rngs_;
-    std::default_random_engine gen_;
-    params_t e_, s_;
-    params_t x_, y_;
-    params_t tx_, ty_;
-    float mass_, charge_;
+    Reference ref_;
+    Generator gen_;
+    std::unique_ptr<Distribution> s_, x_, y_, tx_, ty_, spectrum_;
+    bool spectrum_is_xi_{true};
+    double mass_;
+    int charge_, pdg_id_{2212};
   };
 
-  namespace rnd {
-    struct Uniform : std::uniform_real_distribution<double> {
-      explicit Uniform(double min = 0., double max = 1.) : std::uniform_real_distribution<double>(min, max) {}
-    };
-    struct Gaussian : std::normal_distribution<double> {
-      explicit Gaussian(double mean = 0., double stddev = 1.) : std::normal_distribution<double>(mean, stddev) {}
-    };
-  }  // namespace rnd
-  /// Beam of particles with flat s, x, y, Tx, Ty and energy distributions
-  typedef ParticleGun<rnd::Uniform> FlatParticleGun;
-  /// Beam of particles with gaussian s, x, y, Tx, Ty and energy distributions
-  struct GaussianParticleGun : ParticleGun<rnd::Gaussian> {
-    using ParticleGun::ParticleGun;
-    /// Specialization for Gaussian parameters
-    params_t parameters(float lim1, float lim2);
-    void smearX(float x_mean, float x_sigma) { setXparams(x_mean, x_sigma); }
-    void smearY(float y_mean, float y_sigma) { setYparams(y_mean, y_sigma); }
-    void smearTx(float tx_mean, float tx_sigma) { setTXparams(tx_mean, tx_sigma); }
-    void smearTy(float ty_mean, float ty_sigma) { setTYparams(ty_mean, ty_sigma); }
-    void smearEnergy(float e_mean, float e_sigma) { setEparams(e_mean, e_sigma); }
-    void smearXi(float xi_mean, float xi_sigma);
+  /// A beam with gaussian-smeared coordinates and energy
+  class GaussianParticleGun : public Gun {
+  public:
+    using Gun::Gun;
+    void smearX(double x_mean, double x_sigma) { setX(Gaussian(x_mean, x_sigma)); }
+    void smearY(double y_mean, double y_sigma) { setY(Gaussian(y_mean, y_sigma)); }
+    void smearTx(double tx_mean, double tx_sigma) { setTx(Gaussian(tx_mean, tx_sigma)); }
+    void smearTy(double ty_mean, double ty_sigma) { setTy(Gaussian(ty_mean, ty_sigma)); }
+    /// Smear the energy (GeV)
+    void smearEnergy(double e_mean, double e_sigma) { setEnergySpectrum(Gaussian(e_mean, e_sigma)); }
+    /// Smear the relative energy loss with respect to the reference
+    void smearXi(double xi_mean, double xi_sigma) { setXiSpectrum(Gaussian(xi_mean, xi_sigma)); }
   };
 }  // namespace hector::beam
 

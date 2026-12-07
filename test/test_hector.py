@@ -9,15 +9,15 @@ gROOT.SetBatch(1)
 ### beamline retrieval part
 
 parser = hector.Twissparser('data/twiss/twiss_2016-prels2_ir5b1_6p5tev.tfs', 'IP5')
-#print [(e.name, e.type) for e in parser.beamline.elements]
+#print([(e.name, e.type) for e in parser.beamline.elements])
 #for elem in parser.beamline().elements():
-#    print elem.s, elem.name
+#    print(elem.s, elem.name)
 coll = parser.beamline.getElement('TANC.4R5')
-params = parser.parameters
-print coll, coll.aperture.position, coll.matrix(params, 0.)
+ctx = parser.context
+print(coll, coll.aperture.position, coll.matrix(ctx, 0.))
 
 #exit(0)
-prop = hector.Propagator(parser.beamline, params)
+prop = hector.Propagator(parser.beamline)
 
 ### particles generation
 
@@ -26,9 +26,9 @@ hm0 = TH2D('hitmap_s0', ';T_{x} (mrad);T_{y} (mrad)', 200, -1., 1., 200, -1., 1.
 h_numelems = TH1D('num_elems', ';Number of elements before particle is stopped', 100, 0., 100. )
 
 sv = hector.StateVector()
-p_energy = params.beamEnergy*0.9
+p_energy = ctx.reference.energy*0.9
 #gun = hector.GaussianParticleGun({'Emin': 6400., 'Emax': 6500., 'Txmax': 10.e-6, 'Tymax': 10.e-6})
-gun = hector.GaussianParticleGun(params)  # beam properties come from the parameters
+gun = hector.GaussianParticleGun(ctx.reference)  # the reference particle of the lattice
 gun.smearX(0., 10.e-6)
 gun.smearY(0., 10.e-6)
 gun.smearTx(191.541e-6, 20.e-6)
@@ -45,8 +45,8 @@ for i in range(50000):
             hm.Fill(sv.x*1.e3, sv.y*1.e3)
         except hector.ParticleStoppedException, e:
             stop_elem = e.stoppingElement
-            print 'stopped in', stop_elem.name, stop_elem.type, 'at s =', stop_elem.s, '-', stop_elem.s+stop_elem.length, 'm after', len(part.positions), 'element(s)'
-            print 'last state vector at s =', part.positions.keys()[-1], 'm:', part.positions[part.positions.keys()[-1]]
+            print('stopped in', stop_elem.name, stop_elem.type, 'at s =', stop_elem.s, '-', stop_elem.s+stop_elem.length, 'm after', len(part.positions), 'element(s)')
+            print('last state vector at s =', part.positions.keys()[-1], 'm:', part.positions[part.positions.keys()[-1]])
             h_numelems.Fill(len(part.positions))
             #break
             continue
@@ -56,7 +56,7 @@ for i in range(50000):
 #tracker.print_diff()
 
 #mat = parser.beamline.matrix(10.)
-#print mat
+#print(mat)
 
 c = TCanvas()
 c.Divide(2,2)

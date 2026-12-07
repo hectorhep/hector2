@@ -19,7 +19,6 @@
 #include <Hector/Beamline.h>
 #include <Hector/Exception.h>
 #include <Hector/IO/TwissHandler.h>
-#include <Hector/Parameters.h>
 #include <Hector/ParticleStoppedException.h>
 #include <Hector/Propagator.h>
 #include <Hector/Utils/ArgsParser.h>
@@ -44,18 +43,16 @@ int main(int argc, char* argv[]) {
                          {"max-s", "maximal s-coordinate (m)", 250., &max_s},
                      });
 
-  hector::Parameters params;
-  params.setComputeApertureAcceptance(false);
-  hector::io::Twiss parser(twiss_file, ip_name, max_s, 0., params);
-  params = parser.parameters();
+  hector::io::Twiss parser(twiss_file, ip_name, max_s);
+  const auto& ref = parser.context().reference;
   parser.printInfo();
   //parser.beamline()->dump(std::cout);
   //parser.beamline()->offsetElementsAfter(120., hector::TwoVector(-0.097, 0.));
-  //params.setUseRelativeEnergy(true);
-  //params.setEnableKickers(true);
-  //params.setEnableDipoles(false);
+  //parser.beamline()->setModel({true, false, true, true});
 
-  hector::Propagator prop(parser.beamline(), params);
+  hector::Propagator::Options prop_opts;
+  prop_opts.aperture_acceptance = false;
+  hector::Propagator prop(parser.beamline(), prop_opts);
 
   map<const char*, const char*> rp_names = {
       {"45-210-nr-hr", "XRPH.C6R5.B2"},
@@ -85,8 +82,8 @@ int main(int argc, char* argv[]) {
       y0_pos = 200.e-6;                  // in m
 
   hector::TwoVector pos_rp0;
-  hector::Particle p = hector::Particle::fromMassCharge(params.beamParticlesMass(), +1);
-  p.firstStateVector().setXi(0., params.beamEnergy());
+  hector::Particle p = hector::Particle::fromMassCharge(ref.mass, +1);
+  p.firstStateVector().setXi(0., ref.energy);
   p.firstStateVector().setPosition(0., y0_pos);
   p.firstStateVector().setAngles(cross_angle, 0.);
   H_INFO << p.firstStateVector();
@@ -100,11 +97,11 @@ int main(int argc, char* argv[]) {
 
   const vector<double> xi_values = {{0.01, 0.05, 0.1, 0.15}};
   for (const auto& xi : xi_values) {
-    hector::Particle p = hector::Particle::fromMassCharge(params.beamParticlesMass(), +1);
+    hector::Particle p = hector::Particle::fromMassCharge(ref.mass, +1);
     p.firstStateVector().setPosition(0., y0_pos);
     p.firstStateVector().setAngles(cross_angle, 0.);
-    p.firstStateVector().setXi(xi, params.beamEnergy());
-    H_INFO << p.firstStateVector().xi(params.beamEnergy()) << "\t" << p.firstStateVector();
+    p.firstStateVector().setXi(xi, ref.energy);
+    H_INFO << p.firstStateVector().xi(ref.energy) << "\t" << p.firstStateVector();
     try {
       prop.propagate(p, rp->s());
       hector::TwoVector pos_rp = p.stateVectorAt(rp->s()).position();

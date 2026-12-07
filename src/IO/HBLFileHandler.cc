@@ -32,7 +32,7 @@
 #include "Hector/Exception.h"
 #include "Hector/IO/HBLFileHandler.h"
 #include "Hector/IO/HBLFileStructures.h"
-#include "Hector/Parameters.h"
+#include "Hector/Reference.h"
 
 using namespace hector::io;
 
@@ -52,6 +52,17 @@ void HBL::parse(const std::string& filename) {
 
   if (hdr.version > version)
     throw H_ERROR << "Version " << hdr.version << " is not (yet) supported! Currently peaking at " << version << "!";
+
+  if (hdr.version >= 200) {  // lattice context, as of version 2.0.0
+    HBLContext ctx;
+    if (!file.read(reinterpret_cast<char*>(&ctx), sizeof(HBLContext)))
+      throw H_ERROR << "Failed to read the lattice context of file \"" << filename << "\"!";
+    LatticeContext context;
+    context.reference = {ctx.reference_energy, ctx.reference_mass, ctx.reference_charge};
+    context.reference.validate();
+    context.model = {ctx.relative_energy != 0, ctx.energy_deviation != 0, ctx.dipoles != 0, ctx.kickers != 0};
+    beamline_->setContext(context);
+  }
 
   HBLElement el;
   element::ElementPtr elem;
@@ -148,6 +159,19 @@ void HBL::write(const Beamline* bl, const std::string& filename) {
     hdr.version = version;
     hdr.num_elements = bl->numElements();
     file.write(reinterpret_cast<char*>(&hdr), sizeof(HBLHeader));
+  }
+  {  // lattice context
+    const auto& ref = bl->reference();
+    const auto& model = bl->model();
+    HBLContext ctx;
+    ctx.reference_energy = ref.energy;
+    ctx.reference_mass = ref.mass;
+    ctx.reference_charge = ref.charge;
+    ctx.relative_energy = model.relative_energy;
+    ctx.energy_deviation = model.energy_deviation;
+    ctx.dipoles = model.dipoles;
+    ctx.kickers = model.kickers;
+    file.write(reinterpret_cast<char*>(&ctx), sizeof(HBLContext));
   }
   {  // then add all individual elements
     for (const auto& elem : *bl) {

@@ -24,10 +24,7 @@
 
 #include "Hector/Elements/ElementFwd.h"
 #include "Hector/Elements/Marker.h"
-
-namespace hector {
-  class Parameters;
-}  // namespace hector
+#include "Hector/Reference.h"
 
 namespace hector {
   /// A beamline, or collection of optics elements
@@ -37,9 +34,8 @@ namespace hector {
     typedef std::map<double, element::Marker> MarkersMap;
 
   public:
-    Beamline();
-    /// Copy constructor
-    Beamline(const Beamline&, bool copy_elements = true);
+    Beamline() = default;
+    Beamline(const Beamline&, bool copy_elements = true);  ///< Copy constructor
     /// Build a beamline from a longitudinal size and a interaction point position
     /// \param[in] length Longitudinal length of the beamline
     /// \param[in] ip Position of the interaction point
@@ -49,8 +45,7 @@ namespace hector {
     /// Compute all drifts between each element in the beamline
     static std::unique_ptr<Beamline> sequencedBeamline(const Beamline*);
 
-    /// Remove and clean all elements in the beamline
-    void clear();
+    void clear();  ///< Remove and clean all elements in the beamline
     /// Print all useful information on a beamline and all its enclosing elements
     /// \param[inout] os Output stream where to dump the information
     /// \param[in] show_drifts Do we show the intermediate drifts
@@ -60,6 +55,17 @@ namespace hector {
     void setInteractionPoint(const element::ElementPtr& ip) { ip_ = ip; }
     /// Retrieve the position of the interaction point
     const element::ElementPtr& interactionPoint() const { return ip_; }
+
+    /// Lattice context: reference (design) particle and transport model, as seen by all elements
+    const LatticeContext& context() const { return context_; }
+    void setContext(const LatticeContext& ctx) { context_ = ctx; }     ///< Set the lattice context
+    const Reference& reference() const { return context_.reference; }  ///< Reference (design) particle of the lattice
+    /// Set the reference (design) particle of the lattice
+    void setReference(const Reference& ref) { context_.reference = ref; }
+    /// Choices made for the transport through the lattice
+    const TransportModel& model() const { return context_.model; }
+    /// Set the choices made for the transport through the lattice
+    void setModel(const TransportModel& model) { context_.model = model; }
 
     /// Are the overlapping elements split when added (true), or do they raise an error (false)?
     bool correctOverlaps() const { return correct_overlaps_; }
@@ -85,10 +91,8 @@ namespace hector {
     /// Retrieve a beamline element given its s-position
     /// \param[in] s s-position of the element (computed wrt the interaction point)
     const element::ElementPtr& get(double s) const;
-    /// Find an element by name
-    element::Elements find(const std::string&);
-    /// Number of elements in the beamline
-    unsigned short numElements() const { return elements_.size(); }
+    element::Elements find(const std::string&);                      ///< Find an element by name
+    unsigned short numElements() const { return elements_.size(); }  ///< Number of elements in the beamline
 
     /// Iterator to the first element in the beamline
     element::Elements::iterator begin() { return elements_.begin(); }
@@ -99,42 +103,31 @@ namespace hector {
     /// Constant iterator to the last element in the beamline
     const element::Elements::const_iterator end() const { return elements_.end(); }
 
-    /// Add a new marker element to the collection
-    void addMarker(const element::Marker& marker);
+    void addMarker(const element::Marker& marker);  ///< Add a new marker element to the collection
     /// Constant iterator to the first marker in the beamline
     const MarkersMap::const_iterator markers_begin() const { return markers_.begin(); }
     /// Constant iterator to the last marker in the beamline
     const MarkersMap::const_iterator markers_end() const { return markers_.end(); }
 
-    /// Set the longitudinal length of the beamline (in m)
-    void setLength(double length) { max_length_ = length; }
-    /// Longitudinal length of the beamline (in m)
-    double length() const;
-    /// Maximal length of the beamline (in m)
-    double maxLength() const { return max_length_; }
+    void setLength(double length) { max_length_ = length; }  ///< Set the longitudinal length of the beamline,in m
+    double length() const;                                   ///< Longitudinal length of the beamline, in m
+    double maxLength() const { return max_length_; }         ///< Maximal length of the beamline, in m
 
-    /// Offset all elements after a given s-coordinate
-    void offsetElementsAfter(double s, const TwoVector& offset);
-    /// Tilt all elements after a given s-coordinate
-    void tiltElementsAfter(double s, const TwoVector& offset);
+    void offsetElementsAfter(double s, const TwoVector& offset);  ///< Offset all elements after a given s-coordinate
+    void tiltElementsAfter(double s, const TwoVector& offset);    ///< Tilt all elements after a given s-coordinate
 
     /// Total propagation matrix of all combined beamline elements
-    Matrix matrix(const Parameters& params, double eloss, double mp = -1., int qp = 0) const;
+    Matrix matrix(double eloss, double mp = -1., int qp = 0) const;
 
   private:
-    /// Copy the list of elements from one beamline to this one
-    void setElements(const Beamline& moth_bl);
-    /// Beamline maximal length (in m)
-    double max_length_;
-    /// Are the overlapping elements split when added?
-    bool correct_overlaps_{true};
-    /// Pointer to the interaction point
-    element::ElementPtr ip_;
+    void setElements(const Beamline& moth_bl);  ///< Copy the list of elements from one beamline to this one
+    double max_length_{0.};                     ///< Beamline maximal length, in m
+    bool correct_overlaps_{true};               ///< Are the overlapping elements split when added?
+    LatticeContext context_;                    ///< Reference particle and transport model
+    element::ElementPtr ip_;                    ///< Pointer to the interaction point
 
-    /// List of elements defining the beamline
-    element::Elements elements_;
-    /// List of markers in the beamline
-    MarkersMap markers_;
+    element::Elements elements_;  ///< List of elements defining the beamline
+    MarkersMap markers_;          ///< List of markers in the beamline
   };
 }  // namespace hector
 
