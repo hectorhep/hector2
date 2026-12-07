@@ -6,4 +6,5 @@ Minimal requirements for `Hector`:
 For the `pyhector` Python add-on (built automatically if found):
 
 *  `pybind11`
+*  `numpy` (at runtime: the transfer matrices are returned as numpy arrays)
 *  `python`, `python-devel`

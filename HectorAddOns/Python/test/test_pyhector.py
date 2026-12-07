@@ -8,6 +8,12 @@ import unittest
 
 import pyhector as hector
 
+try:  # transfer matrices are exchanged as numpy arrays
+    import numpy
+except ImportError:
+    numpy = None
+needs_numpy = unittest.skipIf(numpy is None, 'numpy is required to retrieve the transfer matrices')
+
 # Twiss fixtures (see test/data): the directory is given by CMake, or found from the source tree
 DATA = os.environ.get('HECTOR_TEST_DATA') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'test', 'data')
 SYNTHETIC = os.path.join(DATA, 'twiss_synthetic.tfs')
@@ -79,6 +85,7 @@ class ElementsTest(unittest.TestCase):
         self.assertEqual(clone.name, 'Q2')
         self.assertIsNot(clone, elem)
 
+    @needs_numpy
     def test_drift_matrix(self):
         mat = hector.buildElement('drift', 'D', 0., 2.5).matrix(hector.LatticeContext(), 0.)
         self.assertEqual(mat.shape, (6, 6))
@@ -86,6 +93,7 @@ class ElementsTest(unittest.TestCase):
         self.assertAlmostEqual(mat[2, 3], 2.5, places=5)  # y - ty
         self.assertAlmostEqual(float(mat.trace()), 6., places=5)
 
+    @needs_numpy
     def test_quadrupole_matrix(self):
         k, length = 0.01, 2.5
         omega = length * math.sqrt(k)
@@ -96,13 +104,13 @@ class ElementsTest(unittest.TestCase):
         with self.assertRaises(hector.Exception):  # wrong sign for the focusing plane
             hector.buildElement('hquadrupole', 'Q', 0., length, +k).matrix(hector.LatticeContext(), 0.)
 
+    @needs_numpy
     def test_python_element(self):
         class Kick(hector.Element):
             def __init__(self, name, s, length):
                 hector.Element.__init__(self, hector.ElementType.placeholder, name, s, length)
 
             def matrix(self, ctx, eloss, mp=-1., qp=0):
-                import numpy
                 return numpy.eye(6, dtype='float32') * 2.
 
             def clone(self):
@@ -259,6 +267,7 @@ class PropagationTest(unittest.TestCase):
         hector.Propagator(seq).propagate(parts, 20.)
         self.assertGreater(len(parts[0].positions), before)
 
+    @needs_numpy
     def test_beamline_matrix(self):
         seq = hector.Beamline.sequencedBeamline(make_beamline())
         mat = seq.matrix(0.)
