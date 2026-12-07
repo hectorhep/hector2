@@ -31,6 +31,7 @@ namespace hector {
   /// Registered modules: "drift", "monitor", "instrument", "marker", "collimator", "hquadrupole", "vquadrupole",
   /// "rdipole", "sdipole", "hkicker", "vkicker"
   typedef ModulesFactory<element::Element, const std::string&, double, double, double> ElementsFactory;
+  extern template class ModulesFactory<element::Element, const std::string&, double, double, double>;  // instantiated once, in the library
 }  // namespace hector
 
 /// Register an element which does not depend on any magnetic strength: `Class(name, s, length)`

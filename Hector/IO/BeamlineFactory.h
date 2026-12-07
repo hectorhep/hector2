@@ -33,6 +33,7 @@ namespace hector {
   /// - "hbl": Hector binary lattice (the interaction point and context are the ones stored in the file)
   /// - "twiss": MAD-X/Xsuite Twiss table, the whole lattice being read (for a restriction in s, use io::Twiss)
   typedef ModulesFactory<Beamline, const std::string&, const std::string&, const LatticeContext&> BeamlinesFactory;
+  extern template class ModulesFactory<Beamline, const std::string&, const std::string&, const LatticeContext&>;  // instantiated once, in the library
 }  // namespace hector
 
 /// Register a beamline construction algorithm

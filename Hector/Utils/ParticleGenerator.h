@@ -39,6 +39,7 @@ namespace hector {
   /// generator-specific settings (e.g. Pythia8 commands; ignored by the gun)
   /// Registered modules: "gun" (see beam::GunGenerator), and "pythia8" if the Pythia8 add-on is loaded
   typedef ModulesFactory<ParticleGenerator, const Reference&, const std::vector<std::string>&> GeneratorsFactory;
+  extern template class ModulesFactory<ParticleGenerator, const Reference&, const std::vector<std::string>&>;  // instantiated once, in the library
 }  // namespace hector
 
 /// Register a particle generator

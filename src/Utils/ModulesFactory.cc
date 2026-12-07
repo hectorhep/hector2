@@ -29,3 +29,17 @@ namespace hector {
     }
   }
 }  // namespace hector
+
+//--- the registries are instantiated here only, so that they are unique across all shared objects
+//    (e.g. a Python module compiled with hidden symbol visibility would otherwise get its own, empty, copy)
+#include "Hector/Apertures/ApertureFactory.h"
+#include "Hector/Elements/ElementsFactory.h"
+#include "Hector/IO/BeamlineFactory.h"
+#include "Hector/Utils/ParticleGenerator.h"
+
+namespace hector {
+  template class ModulesFactory<aperture::Aperture, const std::vector<double>&, const TwoVector&>;
+  template class ModulesFactory<element::Element, const std::string&, double, double, double>;
+  template class ModulesFactory<Beamline, const std::string&, const std::string&, const LatticeContext&>;
+  template class ModulesFactory<ParticleGenerator, const Reference&, const std::vector<std::string>&>;
+}  // namespace hector

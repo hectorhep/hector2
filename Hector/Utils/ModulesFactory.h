@@ -41,7 +41,8 @@ namespace hector {
   /// \tparam T Base class of the modules
   /// \tparam Args Arguments of the modules builders
   template <typename T, typename... Args>
-  class ModulesFactory {
+  // default visibility: the registry must be unique across shared objects (e.g. Python modules, built with hidden visibility)
+  class __attribute__((visibility("default"))) ModulesFactory {
   public:
     typedef std::unique_ptr<T> Ptr;               ///< Pointer to a built module
     typedef std::function<Ptr(Args...)> Builder;  ///< Module builder

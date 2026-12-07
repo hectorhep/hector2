@@ -32,6 +32,7 @@ namespace hector {
   /// Registered modules and their parameters: "circular" (radius), "elliptic" (a, b half-axes), "rectangular"
   /// (a, b half-sizes), "rect-elliptic" (rectangle a, b, ellipse c, d), "rect-circular" (rectangle a, b, circle c)
   typedef ModulesFactory<aperture::Aperture, const std::vector<double>&, const TwoVector&> AperturesFactory;
+  extern template class ModulesFactory<aperture::Aperture, const std::vector<double>&, const TwoVector&>;  // instantiated once, in the library
 
   namespace aperture {
     /// Check the number of shape parameters of an aperture (throws if it does not match)
