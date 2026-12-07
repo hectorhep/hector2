@@ -30,7 +30,7 @@ namespace hector {
     Matrix Drift::matrix(double, double, int) const { return genericMatrix(length_); }
 
     Matrix Drift::genericMatrix(double length) {
-      Matrix mat = DiagonalMatrix(6, 1);
+      Matrix mat = Matrix::Identity(6, 6);
       mat(StateVector::X, StateVector::TX) = length;
       mat(StateVector::Y, StateVector::TY) = length;
       return mat;

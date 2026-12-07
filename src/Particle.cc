@@ -39,7 +39,7 @@ namespace hector {
   Particle::~Particle() {}
 
   Particle Particle::fromMassCharge(double mass, int charge) {
-    Particle p(StateVector(Vector(6, 0), mass));
+    Particle p(StateVector(Vector(Vector::Zero(6)), mass));
     p.setCharge(charge);
     return p;
   }

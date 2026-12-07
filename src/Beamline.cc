@@ -175,7 +175,7 @@ namespace hector {
   }
 
   Matrix Beamline::matrix(double eloss, double mp, int qp) const {
-    Matrix out = DiagonalMatrix(6, 1);
+    Matrix out = Matrix::Identity(6, 6);
 
     for (const auto& elem : elements_) {
       const auto& mat = elem->matrix(eloss, mp, qp);

@@ -80,7 +80,7 @@ namespace hector {
       mat(StateVector::TX, StateVector::E) = s_theta * inv_energy;
 
       if (Parameters::get().useRelativeEnergy()) {
-        Matrix ef_matrix = DiagonalMatrix(6, 1);
+        Matrix ef_matrix = Matrix::Identity(6, 6);
         const double t_theta_half_ke = ke * tan(theta * 0.5);
         ef_matrix(StateVector::TX, StateVector::X) = +t_theta_half_ke;
         ef_matrix(StateVector::TY, StateVector::Y) = -t_theta_half_ke;
