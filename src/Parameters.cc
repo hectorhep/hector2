@@ -1,6 +1,6 @@
 /*
  *  Hector: a beamline propagation tool
- *  Copyright (C) 2016-2023  Laurent Forthomme
+ *  Copyright (C) 2016-2026  Laurent Forthomme
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -19,17 +19,6 @@
 #include "Hector/Parameters.h"
 
 namespace hector {
-  Parameters::Parameters()
-      : beam_energy_(6500.),                // in GeV
-        beam_particles_mass_(0.938272046),  // in GeV
-        beam_particles_charge_(+1),
-        logging_threshold_(ExceptionType::info),
-        use_relative_energy_(true),
-        correct_beamline_overlaps_(true),
-        compute_aperture_acceptance_(true),
-        enable_kickers_(false),
-        enable_dipoles_(true) {}
-
   Parameters& Parameters::get() {
     static Parameters params;
     return params;

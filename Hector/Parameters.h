@@ -1,6 +1,6 @@
 /*
  *  Hector: a beamline propagation tool
- *  Copyright (C) 2016-2023  Laurent Forthomme
+ *  Copyright (C) 2016-2026  Laurent Forthomme
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -34,7 +34,7 @@ namespace hector {
     /// Retrieve this (unique) singleton
     static Parameters& get();
     /// Build a new set of parameters
-    Parameters();
+    Parameters() = default;
 
     /// Energy of the primary particles in the beam (in GeV)
     float beamEnergy() const { return beam_energy_; }
@@ -71,6 +71,13 @@ namespace hector {
     /// Account for the acceptance of each single element?
     void setComputeApertureAcceptance(bool aper) { compute_aperture_acceptance_ = aper; }
 
+    /// Toggle for dispersive terms of the transfer matrices to act on:
+    ///  - the energy deviation (E-E0) (coordinates relative to the reference orbit, as in standard linear optics)
+    ///  - on E itself (coordinates relative to a fixed straight axis)
+    bool energyDeviation() const { return energy_deviation_; }
+    /// Do the dispersive terms of the transfer matrices act on the energy deviation E-E0?
+    void setEnergyDeviation(bool dev) { energy_deviation_ = dev; }
+
     bool enableKickers() const { return enable_kickers_; }
     void setEnableKickers(bool kck) { enable_kickers_ = kck; }
 
@@ -78,15 +85,16 @@ namespace hector {
     void setEnableDipoles(bool dip) { enable_dipoles_ = dip; }
 
   private:
-    float beam_energy_;
-    float beam_particles_mass_;
-    int beam_particles_charge_;
-    ExceptionType logging_threshold_;
-    bool use_relative_energy_;
-    bool correct_beamline_overlaps_;
-    bool compute_aperture_acceptance_;
-    bool enable_kickers_;
-    bool enable_dipoles_;
+    float beam_energy_{6500.f};                ///< Beam energy, in GeV
+    float beam_particles_mass_{0.938272046f};  ///< Beam particle mass, in GeV/c^2
+    int beam_particles_charge_{+1};            ///< Beam particle charge, in e
+    ExceptionType logging_threshold_{ExceptionType::info};
+    bool use_relative_energy_{true};
+    bool correct_beamline_overlaps_{true};
+    bool compute_aperture_acceptance_{true};
+    bool enable_kickers_{false};
+    bool enable_dipoles_{true};
+    bool energy_deviation_{false};
   };
 }  // namespace hector
 

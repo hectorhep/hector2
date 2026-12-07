@@ -1,6 +1,6 @@
 /*
  *  Hector: a beamline propagation tool
- *  Copyright (C) 2016-2023  Laurent Forthomme
+ *  Copyright (C) 2016-2026  Laurent Forthomme
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -134,11 +134,14 @@ namespace hector {
     try {
       // Element misalignment (transverse offset/axis tilt wrt reference trajectory)
       const TwoVector offset = elem->position(), tilt = elem->angles();
-      const StateVector shift_in(offset, tilt, 0., 0.);
-      const StateVector shift_out(offset + elem->length() * tilt, tilt, 0., 0.);
-      Vector prop = elem->matrix(eloss, ini_pos.stateVector().m(), qp) *
-                        (ini_pos.stateVector().vector() - shift_in.vector()) +
-                    shift_out.vector();
+      const double e_ref = (Parameters::get().useRelativeEnergy() && Parameters::get().energyDeviation())
+                               ? Parameters::get().beamEnergy()
+                               : 0.;
+      const StateVector shift_in(offset, tilt, e_ref, 0.);
+      const StateVector shift_out(offset + elem->length() * tilt, tilt, e_ref, 0.);
+      Vector prop =
+          elem->matrix(eloss, ini_pos.stateVector().m(), qp) * (ini_pos.stateVector().vector() - shift_in.vector()) +
+          shift_out.vector();
 
       if (Parameters::get().loggingThreshold() >= ExceptionType::debug)
         H_DEBUG << "Propagating particle of mass " << ini_pos.stateVector().m() << " GeV"
