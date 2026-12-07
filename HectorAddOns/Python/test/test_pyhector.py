@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests of the pybind11 Python bindings (the Twiss file test is run if HECTOR_TWISS_FILE is set)."""
+"""Unit tests of the pybind11 Python bindings, including the parsing/propagation checks on the Twiss fixtures."""
 
 import math
 import os
@@ -7,6 +7,11 @@ import tempfile
 import unittest
 
 import pyhector as hector
+
+# Twiss fixtures (see test/data): the directory is given by CMake, or found from the source tree
+DATA = os.environ.get('HECTOR_TEST_DATA') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'test', 'data')
+SYNTHETIC = os.path.join(DATA, 'twiss_synthetic.tfs')
+LHC = os.path.join(DATA, 'twiss_lhcb1_ip5.tfs')
 
 
 def make_beamline():
@@ -280,16 +285,92 @@ class IOTest(unittest.TestCase):
         with self.assertRaises(hector.Exception):
             hector.HBLparser('/nonexistent.hbl')
 
-    @unittest.skipUnless(os.environ.get('HECTOR_TWISS_FILE'), 'no Twiss file provided (HECTOR_TWISS_FILE)')
-    def test_twiss(self):
-        path = os.environ['HECTOR_TWISS_FILE']
-        parser = hector.Twissparser(path, 'IP5', 250.)
-        self.assertGreater(len(parser.beamline), 10)
-        self.assertGreater(parser.context.reference.energy, 1000.)
-        if 'timestamp' in parser.header:
-            self.assertIn('production_date', parser.header)
-        built = hector.buildBeamline('twiss', path, 'IP5')
-        self.assertGreater(len(built), 10)
+@unittest.skipUnless(os.path.isfile(SYNTHETIC) and os.path.isfile(LHC), 'Twiss fixtures not found (HECTOR_TEST_DATA)')
+class TwissFixturesTest(unittest.TestCase):
+    def setUp(self):
+        self.threshold = hector.loggingThreshold()
+        hector.setLoggingThreshold(hector.ExceptionType.fatal)
+
+    def tearDown(self):
+        hector.setLoggingThreshold(self.threshold)
+
+    def test_synthetic_parsing(self):
+        parser = hector.Twissparser(SYNTHETIC, 'IP5')
+        self.assertEqual(parser.context.reference.energy, 6500.)
+        names = [e.name for e in parser.rawBeamline.elements]
+        self.assertEqual(names, ['IP5', 'MQ.A.R5', 'MQ.B.R5', 'MB.A.R5', 'MCBH.R5', 'BPM.R5', 'MQ.C.R5', 'MQ.D.R5'])
+        quad = parser.beamline.get('MQ.A.R5')
+        self.assertEqual(quad.type, hector.ElementType.horizontalQuadrupole)
+        self.assertAlmostEqual(quad.s, 10.)
+        self.assertAlmostEqual(quad.magneticStrength, -0.01, places=6)
+        self.assertEqual(quad.aperture.type, hector.ApertureType.rectangular)
+        self.assertAlmostEqual(quad.aperture.limits.x, 0.04, places=6)
+        self.assertGreater(len(parser.beamline), len(parser.rawBeamline))  # drifts have been added
+        for name in ('MB.A.R5', 'MQ.D.R5'):
+            self.assertIsNotNone(parser.beamline.get(name).aperture)
+
+    def test_parsing_failures(self):
+        with self.assertRaises(hector.Exception):
+            hector.Twissparser('/nonexistent/twiss.tfs', 'IP5')
+        with self.assertRaises(hector.Exception):
+            hector.Twissparser(SYNTHETIC, 'IP9')
+
+    def test_synthetic_propagation(self):
+        prop = hector.Propagator(hector.Twissparser(SYNTHETIC, 'IP5').beamline)
+        sv = hector.StateVector()
+        sv.position, sv.angles, sv.mass, sv.energy = (1.e-4, 2.e-4), (5.e-6, -3.e-6), 0.938272046, 6500.
+        part = hector.Particle(sv, 0.)
+        prop.propagate(part, 112.)
+        k, omega = 0.01, 0.2  # first quadrupole: l=2 m, k=0.01 m^-2, after a 10 m drift
+        x0, tx0, y0, ty0 = 1.e-4 + 10. * 5.e-6, 5.e-6, 2.e-4 - 10. * 3.e-6, -3.e-6
+        at_exit = part.stateVectorAt(12.)
+        self.assertAlmostEqual(at_exit.x, x0 * math.cos(omega) + tx0 * math.sin(omega) / math.sqrt(k), delta=1.e-9)
+        self.assertAlmostEqual(at_exit.y, y0 * math.cosh(omega) + ty0 * math.sinh(omega) / math.sqrt(k), delta=1.e-9)
+        self.assertAlmostEqual(part.stateVectorAt(112.).x, 1.3391e-3, delta=1.e-6)  # regression
+        self.assertAlmostEqual(part.stateVectorAt(112.).Tx, 2.5983e-5, delta=1.e-8)
+
+    def test_synthetic_apertures(self):
+        bl = hector.Twissparser(SYNTHETIC, 'IP5').beamline
+        with self.assertRaises(hector.ParticleStoppedException) as ctx:
+            hector.Propagator(bl).propagate(shoot(0.05, 0.), 112.)
+        self.assertEqual(ctx.exception.stoppingElement.name, 'MQ.A.R5')
+        hector.Propagator(bl).propagate(shoot(0.035, 0.), 112.)  # fits everywhere
+        hector.Propagator(bl, False).propagate(shoot(0.05, 0.), 112.)  # apertures ignored
+
+    def test_hbl_round_trip(self):
+        parser = hector.Twissparser(SYNTHETIC, 'IP5')
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, 'synthetic.hbl')
+            hector.HBLparser.write(parser.beamline, path)
+            read = hector.HBLparser(path).beamline
+        self.assertEqual(len(read), len(parser.beamline))
+        for elem in parser.beamline.elements:
+            other = read.get(elem.name)
+            self.assertEqual(other.type, elem.type, elem.name)
+            self.assertAlmostEqual(other.s, elem.s, places=4)
+            self.assertAlmostEqual(other.magneticStrength, elem.magneticStrength, places=6)
+            self.assertEqual(other.aperture is None, elem.aperture is None, elem.name)
+
+    def test_lhc_fixture(self):
+        parser = hector.Twissparser(LHC, 'IP5', 250.)
+        self.assertAlmostEqual(parser.context.reference.energy, 6800., places=2)
+        self.assertEqual(len(parser.rawBeamline), 17)
+        self.assertEqual(len(parser.beamline), 33)
+        self.assertEqual(parser.rawBeamline.elements[0].name, 'ip5')
+        triplet = parser.beamline.get('mqxa.1r5/b1')
+        self.assertEqual(triplet.type, hector.ElementType.verticalQuadrupole)
+        self.assertAlmostEqual(triplet.s, 22.965, places=2)
+        self.assertEqual(str(parser.header['timestamp']), '2026-11-04 11:22:12')
+        self.assertIn('production_date', parser.header)
+        part = shoot(0., 191.5e-6, 6800.)
+        hector.Propagator(parser.beamline).propagate(part, 250.)
+        for s, x, tx in ((100., -0.027247, -0.0011634), (200., -0.093665, 6.4396e-4), (250., -0.075921, -2.4663e-5)):
+            sv = part.stateVectorAt(s)
+            self.assertAlmostEqual(sv.x, x, delta=1.e-3 * abs(x))
+            self.assertAlmostEqual(sv.Tx, tx, delta=1.e-3 * abs(tx))
+            self.assertEqual(sv.y, 0.)
+        built = hector.buildBeamline('twiss', LHC, 'IP5')  # whole file, from IP5 onwards
+        self.assertGreaterEqual(len(built), len(parser.beamline))
 
 
 if __name__ == '__main__':
