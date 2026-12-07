@@ -1,0 +1,22 @@
+@ NAME         %s "TWISS"
+@ TYPE         %s "TWISS"
+@ SEQUENCE     %s "LHCB1"
+@ PARTICLE     %s "PROTON"
+@ MASS         %le 0.938272046
+@ CHARGE       %le 1
+@ ENERGY       %le 6500
+@ LENGTH       %le 140
+@ DATE         %s "07/12/26"
+@ TIME         %s "12.00.00"
+* NAME         KEYWORD      S            L            BETX         BETY         X            Y            DX           DY           K0L          K1L          HKICK        VKICK        APERTYPE     APER_1       APER_2       APER_3       APER_4      
+$ %s           %s           %le          %le          %le          %le          %le          %le          %le          %le          %le          %le          %le          %le          %s           %le          %le          %le          %le         
+ "MQ.A.L5" "QUADRUPOLE" 70 2 110 70 0 0 0 0 0 -0.02 0 0 "NONE" 0 0 0 0
+ "BPM.L5" "MONITOR" 80 0 100 80 0 0 0 0 0 0 0 0 "NONE" 0 0 0 0
+ "IP5" "MARKER" 100 0 100 80 0 0 0 0 0 0 0 0 "NONE" 0 0 0 0
+ "MQ.A.R5" "QUADRUPOLE" 110 2 110 70 0 0 0 0 0 0.02 0 0 "RECTANGLE" 0.04 0.04 0 0
+ "MQ.B.R5" "QUADRUPOLE" 130 2 110 70 0 0 0 0 0 -0.02 0 0 "RECTANGLE" 0.04 0.04 0 0
+ "MB.A.R5" "SBEND" 150 4 110 70 0 0 0 0 2e-05 0 0 0 "CIRCLE" 0.03 0 0 0
+ "MCBH.R5" "HKICKER" 160 0.5 100 80 0 0 0 0 0 0 1e-05 0 "NONE" 0 0 0 0
+ "BPM.R5" "MONITOR" 180 0 100 80 0 0 0 0 0 0 0 0 "NONE" 0 0 0 0
+ "MQ.C.R5" "QUADRUPOLE" 190 2 110 70 0 0 0 0 0 0.02 0 0 "ELLIPSE" 0.04 0.03 0 0
+ "MQ.D.R5" "QUADRUPOLE" 210 2 110 70 0 0 0 0 0 -0.02 0 0 "RECTELLIPSE" 0.03 0.03 0.04 0.04
