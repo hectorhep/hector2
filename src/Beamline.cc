@@ -98,7 +98,7 @@ void Beamline::add(const element::ElementPtr& elem) {
       next_elem = prev_elem->clone();
       next_elem->setName(format("%s/2", prev_name.c_str()));
       next_elem->setS(elem->s() + elem->length());
-      next_elem->setLength(prev_length - elem->length());
+      next_elem->setLength(prev_elem->s() + prev_length - next_elem->s());  // up to the end of the split element
       next_elem->setBeta(elem->beta());
       next_elem->setDispersion(elem->dispersion());
       next_elem->setRelativePosition(elem->relativePosition());
