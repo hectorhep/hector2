@@ -33,7 +33,7 @@ int main(int argc, char* argv[]) {
   string twiss_file, ip;
   double min_s, max_s;
   unsigned int num_part = 100;
-  bool shoot;
+  bool shoot, reference_orbit;
   hector::ArgsParser(argc,
                      argv,
                      {{"twiss-file", "beamline Twiss file", &twiss_file, 'i'}},
@@ -43,9 +43,15 @@ int main(int argc, char* argv[]) {
                          {"max-s", "maximum arc length s to parse (m)", 250., &max_s},
                          {"num-part", "number of particles to shoot", 10, &num_part, 'n'},
                          {"simulate", "simulate a beam propagation", false, &shoot, 's'},
+                         {"reference-orbit",
+                          "coordinates relative to the reference orbit (instead of a fixed straight frame)",
+                          false,
+                          &reference_orbit},
                      });
 
-  hector::io::Twiss parser(twiss_file.c_str(), ip.c_str(), max_s, min_s);
+  hector::LatticeContext ctx;
+  ctx.model.energy_deviation = reference_orbit;
+  hector::io::Twiss parser(twiss_file.c_str(), ip.c_str(), max_s, min_s, ctx);
   parser.beamline()->checkReferenceFrame(max_s);
   const auto& ref = parser.context().reference;  // reference particle of the optics (Twiss file header)
   parser.printInfo();

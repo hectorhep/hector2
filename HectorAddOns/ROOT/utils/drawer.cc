@@ -51,7 +51,7 @@ int main(int argc, char* argv[]) {
   double xi;
   double scale_x, scale_y;
   unsigned int num_particles;
-  bool show_paths = false, dipoles_enable, kickers_enable, sextupoles_enable, draw_monitors = false, dump_beamlines, draw_apertures;
+  bool show_paths = false, dipoles_enable, kickers_enable, sextupoles_enable, reference_orbit, draw_monitors = false, dump_beamlines, draw_apertures;
 
   hector::ArgsParser(
       argc,
@@ -71,6 +71,10 @@ int main(int argc, char* argv[]) {
        {"show-paths", "show individual particle paths", false, &show_paths},
        {"simulate-dipoles", "Simulate the dipole effects?", true, &dipoles_enable},
        {"simulate-kickers", "Simulate the kickers effects?", false, &kickers_enable},
+       {"reference-orbit",
+        "coordinates relative to the reference orbit (instead of a fixed straight frame)",
+        false,
+        &reference_orbit},
        {"simulate-sextupoles", "Simulate the sextupoles effects (thin-lens kicks)?", false, &sextupoles_enable},
        {"meas-files", "list of measurements files", vector<string>{}, &meas_filenames, 'm'},
        {"draw-monitors", "show monitors output", false, &draw_monitors},
@@ -91,6 +95,7 @@ int main(int argc, char* argv[]) {
   ctx.model.kickers = kickers_enable;
   ctx.model.dipoles = dipoles_enable;
   ctx.model.sextupoles = sextupoles_enable;
+  ctx.model.energy_deviation = reference_orbit;
 
   //--- define the propagator objects
   vector<hector::Propagator> propagators;

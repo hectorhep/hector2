@@ -40,6 +40,7 @@ int main(int argc, char* argv[]) {
   double beam_angular_divergence_ip, beam_lateral_width_ip, particles_energy;
   double half_range_x, half_range_y;
   double s_pos;
+  bool reference_orbit;
 
   hector::ArgsParser args(
       argc,
@@ -60,8 +61,15 @@ int main(int argc, char* argv[]) {
         -1.,
         &particles_energy},
        {"range-x", "horizontal half-range of the hitmaps (mm)", 25., &half_range_x},
-       {"range-y", "vertical half-range of the hitmaps (mm)", 50., &half_range_y}});
-  hector::io::Twiss parser(twiss_filename, interaction_point, s_pos);
+       {"range-y", "vertical half-range of the hitmaps (mm)", 50., &half_range_y},
+       {"reference-orbit",
+        "coordinates relative to the reference orbit (instead of a fixed straight frame)",
+        false,
+        &reference_orbit}});
+  hector::LatticeContext ctx;
+  ctx.model.energy_deviation = reference_orbit;
+  hector::io::Twiss parser(twiss_filename, interaction_point, s_pos, 0., ctx);
+  parser.beamline()->checkReferenceFrame(s_pos);
   parser.printInfo();
 
   //const hector::TwoVector offset( -0.097, 0. );
