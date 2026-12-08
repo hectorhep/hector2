@@ -450,6 +450,10 @@ element::ElementPtr Twiss::parseElement(const ValuesCollection& values) {
           aper_module = "rect-circular";
           shape = {aper_1, aper_2, elem_map_floats.get("aper_3")};
           break;
+        case aperture::aRaceTrackAperture:
+          aper_module = "racetrack";
+          shape = {aper_1, aper_2, elem_map_floats.get("aper_3")};
+          break;
         default:
           break;
       }

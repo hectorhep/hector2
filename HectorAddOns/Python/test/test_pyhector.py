@@ -47,7 +47,7 @@ class FactoriesTest(unittest.TestCase):
                      'rdipole', 'sdipole', 'hkicker', 'vkicker'):
             self.assertIn(name, hector.elements())
         self.assertEqual(set(hector.apertures()),
-                         {'circular', 'elliptic', 'rectangular', 'rect-elliptic', 'rect-circular', 'polygon'})
+                         {'circular', 'elliptic', 'rectangular', 'rect-elliptic', 'rect-circular', 'racetrack', 'polygon'})
         self.assertIn('gun', hector.generators())
         self.assertEqual(set(hector.beamlineBuilders()), {'hbl', 'twiss'})
         self.assertTrue(all(hector.elements().values()))  # all described
