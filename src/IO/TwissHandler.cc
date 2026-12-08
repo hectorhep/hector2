@@ -34,6 +34,12 @@
 using namespace hector;
 using namespace hector::io;
 
+namespace {
+  /// Dimension of an aperture shape that is not defined, in m (value used in the LHC aperture model)
+  constexpr double unbounded_dimension = 9.999999;
+  double unboundedIfNull(double value) { return value > 0. ? value : unbounded_dimension; }
+}  // namespace
+
 std::regex Twiss::rgx_typ_("^\\%[0-9]{0,}(s|le|d|b)$");
 std::regex Twiss::rgx_hdr_("^\\@ (\\w+) +\\%([0-9]*s|le) +\\\"?([^\"\\n]+)");
 std::regex Twiss::rgx_elm_hdr_("^\\s{0,}([\\*\\$])(.+)");
@@ -444,11 +450,15 @@ element::ElementPtr Twiss::parseElement(const ValuesCollection& values) {
           break;
         case aperture::aRectEllipticAperture:
           aper_module = "rect-elliptic";
-          shape = {aper_1, aper_2, elem_map_floats.get("aper_3"), elem_map_floats.get("aper_4")};
+          // (as in the LHC aperture model, a vanishing half-axis stands for an unknown/unbounded dimension)
+          shape = {unboundedIfNull(aper_1),
+                   unboundedIfNull(aper_2),
+                   unboundedIfNull(elem_map_floats.get("aper_3")),
+                   unboundedIfNull(elem_map_floats.get("aper_4"))};
           break;
         case aperture::aRectCircularAperture:  // "lhcscreen"
           aper_module = "rect-circular";
-          shape = {aper_1, aper_2, elem_map_floats.get("aper_3")};
+          shape = {unboundedIfNull(aper_1), unboundedIfNull(aper_2), unboundedIfNull(elem_map_floats.get("aper_3"))};
           break;
         case aperture::aRaceTrackAperture:
           aper_module = "racetrack";
