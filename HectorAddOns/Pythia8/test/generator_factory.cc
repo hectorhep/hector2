@@ -16,11 +16,12 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <Hector/Utils/ParticleGenerator.h>
+#include <Hector/Utils/Test.h>
+
 #include <iostream>
 #include <typeinfo>
 
-#include "Hector/Utils/ParticleGenerator.h"
-#include "Hector/Utils/Test.h"
 #include "HectorAddOns/Pythia8/Pythia8Generator.h"
 
 using namespace hector;
@@ -49,7 +50,8 @@ int main() {
     e.dump(std::cerr);
     H_TEST(false, "pythia8: event generated through the factory");
   }
-  H_TEST_EXCEPT([&] { GeneratorsFactory::get().build("pythia8", ref, {"Not:aSetting = on"}); }, "pythia8: invalid command");
+  H_TEST_EXCEPT([&] { GeneratorsFactory::get().build("pythia8", ref, {"Not:aSetting = on"}); },
+                "pythia8: invalid command");
 
   H_TEST_SUMMARY();
 }
