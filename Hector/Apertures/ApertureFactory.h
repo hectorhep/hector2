@@ -38,6 +38,8 @@ namespace hector {
   namespace aperture {
     /// Check the number of shape parameters of an aperture (throws if it does not match)
     void checkParameters(const std::string& name, const std::vector<double>& params, size_t expected);
+    /// Check that all shape parameters (half-sizes, radii...) are strictly positive and finite (throws otherwise)
+    void checkPositive(const std::string& name, const std::vector<double>& params);
   }  // namespace aperture
 }  // namespace hector
 
@@ -48,6 +50,7 @@ namespace hector {
       name,                                                                                                           \
       [](const std::vector<double>& p, const hector::TwoVector& pos) -> std::unique_ptr<hector::aperture::Aperture> { \
         hector::aperture::checkParameters(name, p, num_params);                                                       \
+        hector::aperture::checkPositive(name, p);                                                                     \
         return builder(p, pos);                                                                                       \
       },                                                                                                              \
       description)

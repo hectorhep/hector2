@@ -16,6 +16,7 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <cmath>
 #include <sstream>
 
 #include "Hector/Apertures/Aperture.h"
@@ -58,5 +59,12 @@ namespace hector::aperture {
     if (params.size() != expected)
       throw H_ERROR << "Aperture \"" << name << "\" expects " << expected << " shape parameter(s), got "
                     << params.size() << ".";
+  }
+
+  void checkPositive(const std::string& name, const std::vector<double>& params) {
+    for (size_t i = 0; i < params.size(); ++i)
+      if (!(params.at(i) > 0.) || !std::isfinite(params.at(i)))
+        throw H_ERROR << "Aperture \"" << name << "\" expects strictly positive and finite shape parameters, got "
+                      << params.at(i) << " for parameter " << i + 1 << ".";
   }
 }  // namespace hector::aperture
