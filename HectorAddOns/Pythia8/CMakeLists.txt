@@ -8,9 +8,17 @@ if(NOT PYTHIA8)
 endif()
 
 hector_build(HectorPythia8 SOURCES *.cc
-    EXT_LIBS ${PYTHIA8} dl HectorROOT
+    EXT_LIBS ${PYTHIA8} dl
     EXT_HEADERS ${PYTHIA8_INCLUDE}
     TESTS test/*.cc
-    UTILS utils/*.cc
+    UTILS utils/event_parser.cc
     OPTIONS "-Wno-misleading-indentation"
     INSTALL_COMPONENT pythia8)
+
+# the utility plotting the generated events needs the ROOT add-on (configured beforehand, see ../CMakeLists.txt)
+if(TARGET HectorROOT)
+  add_executable(single_diffractive utils/single_diffractive.cc)
+  set_target_properties(single_diffractive PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
+  target_link_libraries(single_diffractive Hector2 HectorPythia8 HectorROOT ${PYTHIA8} dl)
+  target_include_directories(single_diffractive PRIVATE ${PYTHIA8_INCLUDE})
+endif()

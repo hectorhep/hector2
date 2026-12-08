@@ -33,6 +33,13 @@ jobs:
         sudo apt-get install -y python3-dev pybind11-dev
         python3 -m pip install numpy || python3 -m pip install --break-system-packages numpy
 
+    - name: Setup Pythia8
+      # the Pythia8 add-on is built (and tested) whenever Pythia8 is found; its XML data are located for the tests
+      run: |
+        sudo apt-get install -y libpythia8-dev
+        xml=$(find /usr -name Index.xml -path "*xmldoc*" 2>/dev/null | head -n 1)
+        echo "PYTHIA8DATA=$(dirname "$xml")" >> "$GITHUB_ENV"
+
     - name: Configure CMake
       # Configure CMake in a 'build' subdirectory. `CMAKE_BUILD_TYPE` is only required if you are using a single-configuration generator such as make.
       # See https://cmake.org/cmake/help/latest/variable/CMAKE_BUILD_TYPE.html?highlight=cmake_build_type
