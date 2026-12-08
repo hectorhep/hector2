@@ -17,32 +17,25 @@
  */
 
 #include <Hector/Exception.h>
-
-#include <sstream>
+#include <Pythia8/Pythia.h>
 
 #include "HectorPythia8/LHEHandler.h"
 
 using namespace hector::io;
 
-LHE::LHE(const std::string& filename, const Reference& ref)
-#if defined(GOOD_HEPMC)
-    : ref_(ref),
-      reader_(new LHEF::Reader(filename)){}
-#elif defined(PYTHIA8)
+LHE::LHE(const std::string& filename, const Reference& ref, const std::vector<std::string>& commands)
     : ref_(ref), pythia_(new Pythia8::Pythia) {
   pythia_->settings.mode("Next:numberCount", 0);  // disabling unnecessary output
   pythia_->settings.mode("Beams:frameType", 4);   // LHEF input
   pythia_->settings.word("Beams:LHEF", filename);
-  pythia_->init();
+  for (const auto& cmd : commands)
+    if (!pythia_->readString(cmd))
+      throw H_ERROR << "Failed to parse the command:\n\t  \"" << cmd << "\"";
+  if (!pythia_->init())
+    throw H_ERROR << "Failed to read the LHEF file \"" << filename << "\".";
 }
-#else
-    : ref_(ref) {
-  H_WARNING << "No parser found to read LHEF file \"" << filename << "\".";
-}
-#endif
 
-      LHE::~LHE() {
-}
+LHE::~LHE() = default;
 
 void LHE::printInfo() const {
   H_INFO << "LHEF file successfully parsed. General info:"
@@ -51,101 +44,33 @@ void LHE::printInfo() const {
          << "\n\tProcess cross section: " << crossSection() << " +- " << crossSectionError() << " pb.";
 }
 
-bool LHE::nextEvent(Particles& parts) {
+bool LHE::nextEvent(Particles& parts, bool stable) {
   parts.clear();
-#if defined(GOOD_HEPMC)
-  bool status = reader_->readEvent();
-  if (!status)
-    return false;
-
-  for (int i = 0; i < reader_->hepeup.NUP; ++i) {
-    const short status = reader_->hepeup.ISTUP[i], pdg_id = reader_->hepeup.IDUP[i];
-
-    const LorentzVector mom(
-        reader_->hepeup.PUP[i][0], reader_->hepeup.PUP[i][1], reader_->hepeup.PUP[i][2], reader_->hepeup.PUP[i][3]);
-
-    // only accept protons as primary beam particles
-    // (FIXME: use mass to filter?)
-    if (status == -1 && pdg_id != 2212) {
-      const short sign = (mom.pz() > 0.) ? +1 : -1;
-      const double pz = sqrt(pow(ref_.energy, 2) - pow(ref_.mass, 2));
-      LorentzVector prim(0., 0., sign * pz, ref_.energy);
-      Particle part(prim - mom, ref_.charge);
-      part.setPDGid(2212);
-      part.firstStateVector().setM(ref_.mass);
-      parts.push_back(part);
-      continue;
-    }
-
-    Particle part(mom);
-    part.setPDGid(pdg_id);
-    if (status == 2) {  // keep final-state particles
-      parts.push_back(part);
-    }
-  }
-#elif defined(PYTHIA8)
   while (true) {
-    if (!pythia_->next())
-      continue;
-    for (int i = 0; i < pythia_->event.size(); ++i) {
-      const Pythia8::Particle& pyp = pythia_->event[i];
-      if (pyp.status() > 0) {
-        const LorentzVector mom(pyp.px(), pyp.py(), pyp.pz(), pyp.e());
-        Particle part(mom);
-        part.setPDGid(pyp.id());
-        parts.emplace_back(part);
-      }
+    if (!pythia_->next()) {
+      if (pythia_->info.atEndOfFile())
+        return false;
+      continue;  // failed to process this event: try with the next one
+    }
+    // the event record is empty if the parton-level evolution is disabled: the hard process is retrieved instead
+    const auto& evt = pythia_->event.size() > 1 ? pythia_->event : pythia_->process;
+    for (int i = 0; i < evt.size(); ++i) {
+      const auto& pyp = evt[i];
+      if (!stable || pyp.status() > 0)
+        parts.emplace_back(LorentzVector(pyp.px(), pyp.py(), pyp.pz(), pyp.e()), (int)pyp.charge(), pyp.id());
     }
     return true;
   }
-#endif
-  return true;
 }
 
-float LHE::crossSection() const {
-#ifdef GOOD_HEPMC
-  return *(reader_->heprup.XSECUP.begin());
-#else
-  return -1.;
-#endif
-}
+float LHE::crossSection() const { return pythia_->info.sigmaGen() * 1.e9; }  // mb -> pb
 
-float LHE::crossSectionError() const {
-#ifdef GOOD_HEPMC
-  return *(reader_->heprup.XERRUP.begin());
-#else
-  return -1.;
-#endif
-}
+float LHE::crossSectionError() const { return pythia_->info.sigmaErr() * 1.e9; }
 
-int LHE::beam1PDGId() const {
-#ifdef GOOD_HEPMC
-  return reader_->heprup.IDBMUP.first;
-#else
-  return 0;
-#endif
-}
+int LHE::beam1PDGId() const { return pythia_->info.idA(); }
 
-int LHE::beam2PDGid() const {
-#ifdef GOOD_HEPMC
-  return reader_->heprup.IDBMUP.second;
-#else
-  return 0;
-#endif
-}
+int LHE::beam2PDGid() const { return pythia_->info.idB(); }
 
-float LHE::beam1Energy() const {
-#ifdef GOOD_HEPMC
-  return reader_->heprup.EBMUP.first;
-#else
-  return -1.;
-#endif
-}
+float LHE::beam1Energy() const { return pythia_->info.eA(); }
 
-float LHE::beam2Energy() const {
-#ifdef GOOD_HEPMC
-  return reader_->heprup.EBMUP.second;
-#else
-  return -1.;
-#endif
-}
+float LHE::beam2Energy() const { return pythia_->info.eB(); }

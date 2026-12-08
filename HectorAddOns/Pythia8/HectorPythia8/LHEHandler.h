@@ -19,38 +19,35 @@
 #ifndef Hector_IO_LHEHandler_h
 #define Hector_IO_LHEHandler_h
 
-#ifdef HEPMC
-#include "HepMC/Version.h"
-#ifdef HEPMC_VERSION_CODE  // HepMC v3+
-#define GOOD_HEPMC
-#include "HepMC/LHEF.h"
-#endif
-#endif
-#ifndef GOOD_HEPMC
-#ifdef PYTHIA8
-#include <Pythia8/Pythia.h>
-#endif
-#endif
+#include <memory>
+#include <string>
+#include <vector>
 
 #include "Hector/Particle.h"
 #include "Hector/Reference.h"
 
+namespace Pythia8 {
+  class Pythia;
+}
+
 namespace hector::io {
-  /// Parsing tool for LHEF files to use as beams of primary particles
+  /// Parsing tool for LHEF files to use as beams of primary particles (events are read through Pythia8)
   class LHE {
   public:
     /// Parse a LHEF file to build a particles vector for each event
     /// \param[in] filename Path to the .lhe file to parse
     /// \param[in] ref Reference particle (beam energy, mass and charge)
-    LHE(const std::string& filename, const Reference& ref);
+    /// \param[in] commands Optional list of Pythia8 commands (e.g. to disable the parton shower/hadronisation)
+    LHE(const std::string& filename, const Reference& ref, const std::vector<std::string>& commands = {});
     ~LHE();
 
     void printInfo() const;  ///< Display general information retrieved from the LHEF file
 
     /// Retrieve the next event in the LHEF bank
-    /// \return True, if the event retrieved is valid, false otherwise
-    /// \param[out] parts Vector of final state particles contained in the event
-    bool nextEvent(Particles& parts);
+    /// \param[out] parts Vector of particles contained in the event
+    /// \param[in] stable Only retrieve the final-state particles?
+    /// \return True, if an event was retrieved, false if the end of the file was reached
+    bool nextEvent(Particles& parts, bool stable = true);
 
     float crossSection() const;       ///< Process cross section (in pb)
     float crossSectionError() const;  ///< Error on the process cross section (in pb)
@@ -62,13 +59,7 @@ namespace hector::io {
 
   private:
     Reference ref_;
-#ifdef GOOD_HEPMC
-    std::unique_ptr<LHEF::Reader> reader_;
-#else
-#ifdef PYTHIA8
     std::unique_ptr<Pythia8::Pythia> pythia_;
-#endif
-#endif
   };
 }  // namespace hector::io
 
