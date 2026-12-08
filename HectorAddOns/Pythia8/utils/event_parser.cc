@@ -18,6 +18,7 @@
 
 #include <Hector/Exception.h>
 #include <Hector/Utils/ArgsParser.h>
+#include <Pythia8/Pythia.h>
 
 #include "HectorPythia8/LHEHandler.h"
 
@@ -33,7 +34,7 @@ int main(int argc, char* argv[]) {
                      {});
 
   const hector::Reference ref;  // default beam
-  hector::io::LHE parser(lhe_file.c_str(), ref);
+  hector::pythia8::LHE parser(lhe_file.c_str(), ref);
 
   parser.printInfo();
 

@@ -21,10 +21,10 @@
 
 #include "HectorPythia8/LHEHandler.h"
 
-using namespace hector::io;
+using namespace hector::pythia8;
 
 LHE::LHE(const std::string& filename, const Reference& ref, const std::vector<std::string>& commands)
-    : ref_(ref), pythia_(new Pythia8::Pythia) {
+    : ref_(ref), pythia_(std::make_unique<Pythia8::Pythia>()) {
   pythia_->settings.mode("Next:numberCount", 0);  // disabling unnecessary output
   pythia_->settings.mode("Beams:frameType", 4);   // LHEF input
   pythia_->settings.word("Beams:LHEF", filename);
@@ -34,8 +34,6 @@ LHE::LHE(const std::string& filename, const Reference& ref, const std::vector<st
   if (!pythia_->init())
     throw H_ERROR << "Failed to read the LHEF file \"" << filename << "\".";
 }
-
-LHE::~LHE() = default;
 
 void LHE::printInfo() const {
   H_INFO << "LHEF file successfully parsed. General info:"

@@ -23,7 +23,10 @@ if(TARGET HectorROOT)
   target_include_directories(single_diffractive PRIVATE ${PYTHIA8_INCLUDE})
 endif()
 
-if(BUILD_TESTS AND TEST generator_factory)
-  set_tests_properties(generator_factory PROPERTIES
-      ENVIRONMENT "LD_LIBRARY_PATH=$<TARGET_FILE_DIR:HectorPythia8>:$ENV{LD_LIBRARY_PATH}")
-endif()
+# these tests load the add-on library at runtime, as applications do: they must be able to find it
+foreach(_t generator generator_factory)
+  if(BUILD_TESTS AND TEST ${_t})
+    set_tests_properties(${_t} PROPERTIES
+        ENVIRONMENT "LD_LIBRARY_PATH=$<TARGET_FILE_DIR:HectorPythia8>:$ENV{LD_LIBRARY_PATH}")
+  endif()
+endforeach()

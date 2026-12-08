@@ -17,6 +17,7 @@
  */
 
 #include <Hector/Exception.h>
+#include <Hector/Utils/ModulesFactory.h>
 #include <Hector/Utils/ParticleGenerator.h>
 #include <Hector/Utils/Test.h>
 
@@ -38,6 +39,7 @@ namespace {
 int main() {
   H_TEST_EXIT_GUARD;
   Exception::setLoggingThreshold(ExceptionType::fatal);
+  loadLibrary("libHectorPythia8.so");  // registers the generator
 
   const Reference ref{6500., 0.938272046, 1};
 

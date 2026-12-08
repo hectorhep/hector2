@@ -18,6 +18,7 @@
 
 #include <Hector/Exception.h>
 #include <Hector/Utils/ParticleGenerator.h>
+#include <Pythia8/Pythia.h>
 
 #include <memory>
 #include <string>
@@ -65,7 +66,7 @@ namespace hector::pythia8 {
       return settings.empty() ? std::vector<std::string>{}
                               : std::vector<std::string>(settings.begin() + 1, settings.end());
     }
-    io::LHE reader_;
+    pythia8::LHE reader_;
     size_t events_{0};
   };
 }  // namespace hector::pythia8

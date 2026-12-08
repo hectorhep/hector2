@@ -20,6 +20,7 @@
 #include <Hector/Utils/ModulesFactory.h>
 #include <Hector/Utils/ParticleGenerator.h>
 #include <Hector/Utils/Test.h>
+#include <Pythia8/Pythia.h>
 
 #include <cstdio>
 #include <filesystem>
@@ -70,7 +71,7 @@ int main() {
 
   //--- generic reader
   {
-    io::LHE reader(path, ref, commands);
+    pythia8::LHE reader(path, ref, commands);
     H_TEST_EQUAL(reader.beam1PDGId(), 2212, "first beam particle");
     H_TEST_EQUAL(reader.beam2PDGid(), 2212, "second beam particle");
     H_TEST_SET_PRECISION(1.e-3);

@@ -16,21 +16,21 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef Hector_IO_LHEHandler_h
-#define Hector_IO_LHEHandler_h
+#ifndef HectorPythia8_LHEHandler_h
+#define HectorPythia8_LHEHandler_h
+
+#include <Hector/Particle.h>
+#include <Hector/Reference.h>
 
 #include <memory>
 #include <string>
 #include <vector>
 
-#include "Hector/Particle.h"
-#include "Hector/Reference.h"
-
 namespace Pythia8 {
   class Pythia;
 }
 
-namespace hector::io {
+namespace hector::pythia8 {
   /// Parsing tool for LHEF files to use as beams of primary particles (events are read through Pythia8)
   class LHE {
   public:
@@ -38,8 +38,7 @@ namespace hector::io {
     /// \param[in] filename Path to the .lhe file to parse
     /// \param[in] ref Reference particle (beam energy, mass and charge)
     /// \param[in] commands Optional list of Pythia8 commands (e.g. to disable the parton shower/hadronisation)
-    LHE(const std::string& filename, const Reference& ref, const std::vector<std::string>& commands = {});
-    ~LHE();
+    explicit LHE(const std::string& filename, const Reference& ref, const std::vector<std::string>& commands = {});
 
     void printInfo() const;  ///< Display general information retrieved from the LHEF file
 
@@ -59,8 +58,8 @@ namespace hector::io {
 
   private:
     Reference ref_;
-    std::unique_ptr<Pythia8::Pythia> pythia_;
+    const std::unique_ptr<Pythia8::Pythia> pythia_;
   };
-}  // namespace hector::io
+}  // namespace hector::pythia8
 
 #endif
