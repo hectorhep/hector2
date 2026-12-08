@@ -88,7 +88,7 @@ Twiss::Twiss(std::string filename,
   // then parse all elements
   parseElements();
 
-  beamline_ = Beamline::sequencedBeamline(raw_beamline_.get());
+  beamline_ = Beamline::sequencedBeamline(*raw_beamline_);
 }
 
 Twiss::Twiss(const Twiss& rhs)

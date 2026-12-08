@@ -1,6 +1,6 @@
 /*
  *  Hector: a beamline propagation tool
- *  Copyright (C) 2016-2023  Laurent Forthomme
+ *  Copyright (C) 2016-2026  Laurent Forthomme
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -46,51 +46,36 @@ namespace hector::aperture {
     /// Human-readable printout of the properties of an aperture
     friend std::ostream& operator<<(std::ostream&, const Aperture*);
 
-    /// Return a pointer to a clone of the current aperture
-    virtual AperturePtr clone() const = 0;
-    /// Check if two apertures (and their properties) are identical
-    bool operator==(const Aperture&) const;
+    virtual AperturePtr clone() const = 0;   ///< Return a pointer to a clone of the current aperture
+    bool operator==(const Aperture&) const;  ///< Check if two apertures (and their properties) are identical
     /// Check if two apertures (and their properties) are different
     bool operator!=(const Aperture& rhs) const { return !(*this == rhs); }
 
-    /// Check if a position is contained in the aperture
-    virtual bool contains(const TwoVector&) const = 0;
-    /// Get the outer boundaries of the aperture
-    virtual TwoVector limits() const = 0;
+    virtual bool contains(const TwoVector&) const = 0;  ///< Check if a position is contained in the aperture
+    virtual TwoVector limits() const = 0;               ///< Get the outer boundaries of the aperture
 
-    /// Type of aperture (rectangular, elliptic, rect-elliptic, circular)
-    Type type() const { return type_; }
-    /// Set the type of aperture
-    void setType(const Type& type) { type_ = type; }
-    /// Human-readable aperture type
-    const std::string typeName() const;
+    Type type() const { return type_; }  ///< Type of aperture (rectangular, elliptic, rect-elliptic, circular)
+    void setType(const Type& type) { type_ = type; }  ///< Set the type of aperture
+    const std::string typeName() const;               ///< Human-readable aperture type
 
     /// Retrieve a shape parameter of the aperture
     double p(size_t i) const { return i < param_.size() ? param_.at(i) : -1.0; }
-    /// Aperture shape parameters
-    const Parameters& parameters() const { return param_; }
+    const Parameters& parameters() const { return param_; }  ///< Aperture shape parameters
 
-    /// Get the transverse position of the aperture barycentre
-    TwoVector position() const { return pos_; }
-    /// Set the transverse position of the aperture barycentre
-    void setPosition(const TwoVector& pos) { pos_ = pos; }
+    TwoVector position() const { return pos_; }             ///< Get the transverse position of the aperture barycentre
+    void setPosition(const TwoVector& pos) { pos_ = pos; }  ///< Set the transverse position of the aperture barycentre
 
-    /// Get the horizontal position of the aperture barycentre
-    double x() const { return pos_.x(); }
-    /// Set the horizontal position of the aperture barycentre
-    void setX(double x) { pos_[0] = x; }
-    /// Get the vertical position of the aperture barycentre
-    double y() const { return pos_.y(); }
-    /// Set the vertical position of the aperture barycentre
-    void setY(double y) { pos_[1] = y; }
+    double x() const { return pos_.x(); }  ///< Get the horizontal position of the aperture barycentre
+    void setX(double x) { pos_[0] = x; }   ///< Set the horizontal position of the aperture barycentre
+    double y() const { return pos_.y(); }  ///< Get the vertical position of the aperture barycentre
+    void setY(double y) { pos_[1] = y; }   ///< Set the vertical position of the aperture barycentre
 
-    /// Change the x-y position of the aperture barycentre
-    void offset(const TwoVector& offs) { pos_ += offs; }
+    void offset(const TwoVector& offs) { pos_ += offs; }  ///< Change the x-y position of the aperture barycentre
 
   protected:
-    Type type_;         ///< Type of aperture
-    TwoVector pos_;     ///< Transverse position of the aperture
-    Parameters param_;  ///< Aperture shape parameters
+    Type type_{Type::anInvalidAperture};  ///< Type of aperture
+    TwoVector pos_;                       ///< Transverse position of the aperture
+    Parameters param_;                    ///< Aperture shape parameters
   };
 }  // namespace hector::aperture
 

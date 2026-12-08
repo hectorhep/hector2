@@ -75,7 +75,7 @@ int main() {
   H_TEST_EQUIV(bl.get("IP")->angles().x(), 0., "tilt: earlier elements untouched");
 
   //--- total transfer matrix: product of the element matrices, in the order of the beamline
-  const auto seq = Beamline::sequencedBeamline(&bl);
+  const auto seq = Beamline::sequencedBeamline(bl);
   Matrix expected = Matrix::Identity(6, 6);
   for (const auto& elem : seq->elements())
     expected = expected * elem->matrix(seq->context(), 0.);

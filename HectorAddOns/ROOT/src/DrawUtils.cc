@@ -78,7 +78,7 @@ void fillElementStyle(const hector::element::ElementPtr& elem, Color_t& col, Sty
 }
 
 void drawBeamline(const char axis,
-                  const hector::Beamline* bl,
+                  const hector::Beamline* beamline,
                   const unsigned short beam,
                   const char* ip,
                   float scale,
@@ -94,7 +94,7 @@ void drawBeamline(const char axis,
   auto g_aper = new TGraph;
   const float aper_arr_len = 0.999;
 
-  for (const auto& elemPtr : *bl) {
+  for (const auto& elemPtr : beamline->elements()) {
     if (elemPtr->type() == hector::element::aDrift)
       continue;  //FIXME
     if (min_s != -999. && elemPtr->s() < min_s)
@@ -160,23 +160,23 @@ void drawBeamline(const char axis,
     g_aper->Draw( "l" );
     g_aper->SetLineColor( kGray );
   }*/
-  /*for ( hector::Beamline::MarkersMap::const_iterator it=bl->markers_begin(); it!=bl->markers_end(); it++ ) {
+  /*for ( hector::Beamline::MarkersMap::const_iterator it=beamline->markers_begin(); it!=beamline->markers_end(); it++ ) {
     txt.SetTextSize( 0.01 );
     txt.SetTextAngle( 90. );
     txt.DrawLatex( it->first, -2*size_y, it->second.name().c_str() );
   }*/
 }
 
-elementsLegend::elementsLegend(const hector::Beamline* bl, float xmin, float ymin, float xmax, float ymax)
+elementsLegend::elementsLegend(const hector::Beamline* beamline, float xmin, float ymin, float xmax, float ymax)
     : TLegend(xmin, ymin, xmax, ymax) {
-  if (bl)
-    feedBeamline(bl);
+  if (beamline)
+    feedBeamline(beamline);
   TLegend::SetTextFont(font_type(2));
   TLegend::SetHeader("#font[32]{Elements legend}");
 }
 
-void elementsLegend::feedBeamline(const hector::Beamline* bl) {
-  for (const auto& elemPtr : *bl) {
+void elementsLegend::feedBeamline(const hector::Beamline* beamline) {
+  for (const auto& elemPtr : beamline->elements()) {
     const hector::element::Type type = elemPtr->type();
     // skip the markers and drifts
     if (type == hector::element::aMarker)

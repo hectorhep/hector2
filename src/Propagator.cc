@@ -40,7 +40,7 @@ void Propagator::propagate(Particle& part, double s_max) const {
     return;
   }
   try {
-    for (auto it = beamline_->begin() + 1; it != beamline_->end(); ++it) {
+    for (auto it = beamline_->elements().begin() + 1; it != beamline_->elements().end(); ++it) {
       // extract the previous and the current element in the beamline
       const auto prev_elem = *(it - 1), elem = *it;
       if (elem->s() > s_max)
@@ -108,7 +108,7 @@ void Propagator::propagate(Particle& part, double s_max) const {
 }
 
 bool Propagator::stopped(Particle& part, double s_max) const {
-  for (auto it = beamline_->begin() + 1; it != beamline_->end(); ++it) {
+  for (auto it = beamline_->elements().begin() + 1; it != beamline_->elements().end(); ++it) {
     // extract the previous and the current element in the beamline
     const auto prev_elem = *(it - 1), elem = *it;
     if (s_max > 0 && elem->s() > s_max)

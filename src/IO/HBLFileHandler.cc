@@ -141,18 +141,18 @@ void HBL::parse(const std::string& filename) {
     throw H_ERROR << "Expecting " << hdr.num_elements << " elements, retrieved " << beamline_->numElements() << "!";
 }
 
-void HBL::write(const Beamline* bl, const std::string& filename) {
+void HBL::write(const Beamline* beamline, const std::string& filename) {
   std::ofstream file(filename, std::ios::binary | std::ios::out);
   {  // start by writing the file header
     HBLHeader hdr;
     hdr.magic = magic_number;
     hdr.version = version;
-    hdr.num_elements = bl->numElements();
+    hdr.num_elements = beamline->numElements();
     file.write(reinterpret_cast<char*>(&hdr), sizeof(HBLHeader));
   }
   {  // lattice context
-    const auto& ref = bl->reference();
-    const auto& model = bl->model();
+    const auto& ref = beamline->reference();
+    const auto& model = beamline->model();
     HBLContext ctx;
     ctx.reference_energy = ref.energy;
     ctx.reference_mass = ref.mass;
@@ -164,7 +164,7 @@ void HBL::write(const Beamline* bl, const std::string& filename) {
     file.write(reinterpret_cast<char*>(&ctx), sizeof(HBLContext));
   }
   {  // then add all individual elements
-    for (const auto& elem : *bl) {
+    for (const auto& elem : beamline->elements()) {
       HBLElement el;
       el.element_type = elem->type();
       if (!elem->name().empty())

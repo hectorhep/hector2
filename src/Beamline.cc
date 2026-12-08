@@ -224,16 +224,16 @@ void Beamline::tiltElementsAfter(double s, const TwoVector& tilt) {
   }
 }
 
-std::unique_ptr<Beamline> Beamline::sequencedBeamline(const Beamline* beamline) {
+std::unique_ptr<Beamline> Beamline::sequencedBeamline(const Beamline& beamline) {
   // add the drifts between optical elements
   double pos = 0.;
   // brand new beamline to populate
-  std::unique_ptr<Beamline> tmp(new Beamline(*beamline, false));
+  std::unique_ptr<Beamline> tmp(new Beamline(beamline, false));
 
   // convert all empty spaces into drifts
-  for (const auto& elemPtr : *beamline) {
+  for (const auto& elemPtr : beamline.elements()) {
     // skip the markers
-    if (elemPtr->type() == element::aMarker && elemPtr->name() != beamline->interactionPoint()->name())
+    if (elemPtr->type() == element::aMarker && elemPtr->name() != beamline.interactionPoint()->name())
       continue;
     // add a drift whenever there is a gap in s
     const double drift_length = elemPtr->s() - pos;
@@ -260,6 +260,6 @@ std::unique_ptr<Beamline> Beamline::sequencedBeamline(const Beamline* beamline) 
 }
 
 void Beamline::setElements(const Beamline& moth_bl) {
-  for (const auto& elem : moth_bl)
+  for (const auto& elem : moth_bl.elements())
     add(elem);
 }

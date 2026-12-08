@@ -112,9 +112,8 @@ int main(int argc, char* argv[]) {
 
   float min_rp = 999., max_rp = 0.;
 
-  for (const auto& elemPtr : *beamline) {
-    //FIXME do not plot if the element has been splitted
-    if (elemPtr->parentElement())
+  for (const auto& elemPtr : beamline->elements()) {
+    if (elemPtr->parentElement())  //FIXME do not plot if the element has been splitted
       continue;
 
     H_INFO << elemPtr->name() << "::" << elemPtr->beta();

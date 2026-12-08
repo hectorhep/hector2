@@ -44,8 +44,7 @@ namespace hector {
     /// \param[in] type Type of exception encountered
     /// \param[in] id Error code associated to the exception
     explicit Exception(const std::string& from, ExceptionType type = ExceptionType::undefined, int id = 0);
-    /// Copy constructor
-    Exception(const Exception& rhs);
+    Exception(const Exception& rhs);  ///< Copy constructor
 
     /// Destruct the exception (logs the message if it was used as a logger and never thrown/copied)
     ~Exception() noexcept override;
@@ -68,36 +67,27 @@ namespace hector {
     /// Message carried by this exception (valid as long as the exception is alive and unmodified)
     const char* what() const noexcept override;
 
-    /// Method/function that raised the exception
-    inline const std::string from() const { return from_; }
-    /// Error code associated to the exception
-    inline int errorNumber() const { return error_num_; }
-    /// Type of exception encountered (info, warning, fatal error)
-    inline ExceptionType type() const { return type_; }
-    /// Prettified (colourised) string of the exception type
-    const std::string typeString() const;
+    inline const std::string from() const { return from_; }  ///< Method/function that raised the exception
+    inline int errorNumber() const { return error_num_; }    ///< Error code associated to the exception
+    inline ExceptionType type() const { return type_; }  ///< Type of exception encountered (info, warning, fatal error)
+    const std::string typeString() const;                ///< Prettified (colourised) string of the exception type
 
     /// Minimal type of the exceptions that are logged (thread-safe: logging is the one setting that is process-wide)
     static ExceptionType loggingThreshold();
-    /// Set the minimal type of the exceptions that are logged
-    static void setLoggingThreshold(ExceptionType type);
+    static void setLoggingThreshold(ExceptionType type);  ///< Set the minimal type of the exceptions that are logged
 
-    /// Print all information about this exception
-    void dump(std::ostream& os) const;
-    /// Get a one-line description of the error
-    const std::string oneLine() const;
+    void dump(std::ostream& os) const;  ///< Print all information about this exception
+    const std::string oneLine() const;  ///< Get a one-line description of the error
 
   protected:
     std::ostringstream message_;
 
   private:
-    std::string from_;
-    ExceptionType type_;
-    int error_num_;
-    /// Is this object responsible for logging its message when destroyed?
-    mutable bool log_on_destruction_;
-    /// Storage for what()
-    mutable std::string what_;
+    std::string from_;                              ///< Which function/method raised this exception
+    ExceptionType type_{ExceptionType::undefined};  ///< Type of exception (defines behaviour)
+    int error_num_{0};                              ///< Integer-type error number
+    mutable bool log_on_destruction_{true};  ///< Is this object responsible for logging its message when destroyed?
+    mutable std::string what_;               ///< Storage for what()
   };
 
   //----- Stream operators. They preserve the (derived) type of the exception, so that

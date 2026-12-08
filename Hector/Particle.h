@@ -40,12 +40,9 @@ namespace hector {
       Position(std::pair<double, StateVector> pair) : std::pair<double, StateVector>(pair) {}
       /// Construct a couple between a longitudinal position and a state vector
       Position(double s, const StateVector& sv) : std::pair<double, StateVector>(s, sv) {}
-      /// Longitudinal position
-      double s() const { return this->first; }
-      /// State vector components
-      StateVector& stateVector() { return this->second; }
-      /// State vector components
-      const StateVector stateVector() const { return this->second; }
+      double s() const { return this->first; }                        ///< Longitudinal position
+      StateVector& stateVector() { return this->second; }             ///< State vector components
+      const StateVector stateVector() const { return this->second; }  ///< State vector components
       /// A pair of longitudinal position/state vector
       const std::pair<double, StateVector>& pair() const { return *this; }
     };
@@ -61,13 +58,10 @@ namespace hector {
     /// \param[in] charge Electric charge (in units of e)
     /// \param[in] pdgid PDG id
     Particle(const LorentzVector& mom, int charge, int pdgid = 2212);
-    ~Particle();
 
-    /// Build a Particle object from a mass and electric charge
-    static Particle fromMassCharge(double mass, int charge);
+    static Particle fromMassCharge(double mass, int charge);  ///< Build a Particle object from mass/electric charge
 
-    /// Clear all state vectors (but the initial one)
-    void clear() { positions_.erase(++begin(), end()); }
+    void clear() { positions_.erase(++begin(), end()); }  ///< Clear all state vectors (but the initial one)
     /// Add a new s-position/state vector couple to the particle's trajectory
     /// \param[in] stopped Has the particle been stopped in the process?
     void addPosition(double s, const StateVector& vec, bool stopped = false) { addPosition(Position(s, vec), stopped); }
@@ -75,31 +69,21 @@ namespace hector {
     /// \param[in] stopped Has the particle been stopped in the process?
     void addPosition(const Position& pos, bool stopped = false);
 
-    /// Set the electric charge (in units of e)
-    void setCharge(int ch) { charge_ = ch; }
-    /// Electric charge (in units of e)
-    int charge() const { return charge_; }
+    void setCharge(int ch) { charge_ = ch; }  ///< Set the electric charge (in units of e)
+    int charge() const { return charge_; }    ///< Electric charge (in units of e)
 
-    /// Set the particle's PDG id
-    void setPDGid(int pdgid) { pdgId_ = pdgid; }
-    /// Particle's PDG id
-    int pdgId() const { return pdgId_; }
+    void setPDGid(int pdgid) { pdgId_ = pdgid; }  ///< Set the particle's PDG id
+    int pdgId() const { return pdgId_; }          ///< Particle's PDG id
 
-    /// Mass (in GeV/c2)
-    double mass() const { return firstStateVector().m(); }
+    double mass() const { return firstStateVector().m(); }  ///< Mass (in GeV/c2)
 
-    /// Set if the particle has physical kinematics
-    void setPhysical(bool phys) { physical_ = phys; }
-    /// Reasonable kinematics for the particle?
-    bool physical() const { return physical_; }
+    void setPhysical(bool phys) { physical_ = phys; }  ///< Set if the particle has physical kinematics
+    bool physical() const { return physical_; }        ///< Reasonable kinematics for the particle?
 
-    /// Print all useful information about a particle
-    void dump(std::ostream& os) const;
+    void dump(std::ostream& os) const;  ///< Print all useful information about a particle
 
-    /// First position associated to the particle along s
-    double firstS() const { return positions_.begin()->first; }
-    /// Last position associated to the particle along s
-    double lastS() const { return positions_.rbegin()->first; }
+    double firstS() const { return positions_.begin()->first; }  ///< First position associated to the particle along s
+    double lastS() const { return positions_.rbegin()->first; }  ///< Last position associated to the particle along s
 
     /// First state vector associated to the particle
     StateVector& firstStateVector() { return positions_.begin()->second; }
@@ -122,16 +106,14 @@ namespace hector {
     /// Iterator to the last s-position/state vector couple to the particle's trajectory
     const PositionsMap::const_reverse_iterator rbegin() const { return positions_.rbegin(); }
 
-    /// Compute the value of the state vector at a given s-position
-    StateVector stateVectorAt(double s) const;
-    /// Get the particle's momentum at a given s-position
-    const LorentzVector momentumAt(double s) const;
+    StateVector stateVectorAt(double s) const;       ///< Compute the value of the state vector at a given s-position
+    const LorentzVector momentumAt(double s) const;  ///< Get the particle's momentum at a given s-position
 
   private:
-    int charge_;
-    int pdgId_;
-    bool physical_;
-    bool stopped_;
+    int charge_{0};
+    int pdgId_{0};
+    bool physical_{true};
+    bool stopped_{false};
 
     PositionsMap positions_;
   };

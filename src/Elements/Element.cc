@@ -26,7 +26,7 @@
 using namespace hector::element;
 
 Element::Element(const Type& type, const std::string& name, double spos, double length)
-    : type_(type), name_(name), length_(length), magnetic_strength_(0.), s_(spos) {}
+    : type_(type), name_(name), length_(length), s_(spos) {}
 
 Element::Element(Element& rhs)
     : type_(rhs.type_),
@@ -80,14 +80,19 @@ void Element::setAperture(const aperture::AperturePtr& apert) { aperture_ = aper
 
 void Element::setAperture(aperture::Aperture* apert) { setAperture(aperture::AperturePtr(apert)); }
 
+void Element::offset(const TwoVector& offset) {
+  pos_ += offset;
+  if (aperture_)
+    aperture_->offset(offset);
+}
+
 double Element::fieldStrength(const LatticeContext& ctx, double e_loss, double mp, int qp) const {
   if (mp < 0.)
     mp = ctx.reference.mass;
   if (qp == 0)
     qp = ctx.reference.charge;
-  // only act on charged particles
   if (qp == 0)
-    return 0.;
+    return 0.;  // only act on charged particles
 
   if (e_loss < 0.)
     throw H_ERROR << "Invalid energy loss: " << e_loss << " GeV.";
@@ -128,9 +133,7 @@ namespace hector::element {
   }
 
   std::ostream& operator<<(std::ostream& os, const Element* elem) { return os << *elem; }
-}  // namespace hector::element
 
-namespace hector::element {
   Matrix driftMatrix(double length) {
     Matrix mat = Matrix::Identity(6, 6);
     mat(StateVector::X, StateVector::TX) = length;

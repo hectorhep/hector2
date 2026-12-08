@@ -49,7 +49,7 @@ int main() {
   quad->setAperture(AperturesFactory::get().build("rectangular", {0.02, 0.02}, TwoVector()));
   raw.add(quad);
   raw.add(make("monitor", "BPM", 20., 0.));
-  const auto bl = Beamline::sequencedBeamline(&raw);
+  const auto bl = Beamline::sequencedBeamline(raw);
   const Propagator prop(bl.get());
 
   //--- free flight through the drifts, and the first aperture
@@ -77,7 +77,8 @@ int main() {
   prop.propagate(parts, 20.);
   for (const auto& p : parts)
     H_TEST(p.lastS() >= 12., "collection: particle propagated through the quadrupole");
-  H_TEST_EQUIV(parts.at(0).stateVectorAt(20.).x(), -parts.at(1).stateVectorAt(20.).x(), "collection: symmetry of the optics");
+  H_TEST_EQUIV(
+      parts.at(0).stateVectorAt(20.).x(), -parts.at(1).stateVectorAt(20.).x(), "collection: symmetry of the optics");
   H_TEST_EQUIV(parts.at(0).stateVectorAt(20.).x(), parts.at(2).stateVectorAt(20.).x(), "collection: reproducibility");
 
   //--- a beamline too short to propagate through is left alone

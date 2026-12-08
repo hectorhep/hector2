@@ -42,19 +42,13 @@ namespace hector::element {
                      const std::string& name = "invalid element",
                      double spos = 0.,
                      double length = 0.);
-    /// Copy constructor (moving the associated aperture if any)
-    Element(Element& elem);
-    /// Copy constructor (cloning the associated aperture if any)
-    Element(const Element& elem);
-    virtual ~Element() {}
+    Element(Element& elem);        ///< Copy constructor (moving the associated aperture if any)
+    Element(const Element& elem);  ///< Copy constructor (cloning the associated aperture if any)
 
-    /// Human-readable printout of the properties of an element
-    friend std::ostream& operator<<(std::ostream&, const Element&);
-    /// Human-readable printout of the properties of an element
-    friend std::ostream& operator<<(std::ostream&, const Element*);
+    friend std::ostream& operator<<(std::ostream&, const Element&);  ///< Printout of the properties of an element
+    friend std::ostream& operator<<(std::ostream&, const Element*);  ///< Printout of the properties of an element
 
-    /// Return a pointer to a clone of the current element
-    virtual ElementPtr clone() const = 0;
+    virtual ElementPtr clone() const = 0;  ///< Return a pointer to a clone of the current element
     /// Check if two elements (and their properties) are identical
     bool operator==(const Element&) const;
     /// Check if two elements (and their properties) are different
@@ -67,120 +61,73 @@ namespace hector::element {
     /// \param[in] qp Particle charge (e), the reference one if null
     virtual Matrix matrix(const LatticeContext& ctx, double eloss, double mp = -1., int qp = 0) const = 0;
 
-    /// Set the name of the element
-    void setName(const std::string& name) { name_ = name; }
-    /// Element name
-    const std::string name() const { return name_; }
-    /// Set the element type
-    void setType(const Type& type) { type_ = type; }
-    /// Element type
-    Type type() const { return type_; }
-    /// Human-readable element type
-    const std::string typeName() const;
+    void setName(const std::string& name) { name_ = name; }  ///< Set the name of the element
+    const std::string name() const { return name_; }         ///< Element name
+    void setType(const Type& type) { type_ = type; }         ///< Set the element type
+    Type type() const { return type_; }                      ///< Element type
+    const std::string typeName() const;                      ///< Human-readable element type
 
-    /// Set the longitudinal position of the entrance of the element
-    void setS(double s) { s_ = s; }
-    /// Longitudinal position
-    double s() const { return s_; }
-    /// Offset the longitudinal position by a given distance (in m)
-    void offsetS(double s_offs) { s_ += s_offs; }
+    void setS(double s) { s_ = s; }                ///< Set the longitudinal position of the entrance of the element
+    double s() const { return s_; }                ///< Longitudinal position
+    void offsetS(double s_offs) { s_ += s_offs; }  ///< Offset the longitudinal position by a given distance (in m)
 
-    /// Set the x-y position of the centre of the element
-    void setPosition(const TwoVector& pos) { pos_ = pos; }
-    /// Change the x-y position of the element
-    void offset(const TwoVector& offset) {
-      pos_ += offset;
-      if (aperture_)
-        aperture_->offset(offset);
-    }
-    /// x-y position of the element at a given s
-    TwoVector position() const { return pos_; }
-    /// Horizontal position
-    double x() const { return pos_.x(); }
-    /// Vertical position
-    double y() const { return pos_.y(); }
+    void setPosition(const TwoVector& pos) { pos_ = pos; }  ///< Set the x-y position of the centre of the element
+    void offset(const TwoVector& offset);                   ///< Change the x-y position of the element
+    TwoVector position() const { return pos_; }             ///< x-y position of the element at a given s
+    double x() const { return pos_.x(); }                   ///< Horizontal position, in m
+    double y() const { return pos_.y(); }                   ///< Vertical position, in m
 
     /// Set the horizontal and vertical angles of the element (computed with respect to the s coordinate)
     void setAngles(const TwoVector& angles) { angles_ = angles; }
-    /// Change the orientation of the element
-    void tilt(const TwoVector& tilt) { angles_ += tilt; }
-    /// Horizontal and vertical tilts of the element (with respect to the s axis)
-    TwoVector angles() const { return angles_; }
-    /// Horizontal angle
-    double Tx() const { return angles_.x(); }
-    /// Vertical angle
-    double Ty() const { return angles_.y(); }
+    void tilt(const TwoVector& tilt) { angles_ += tilt; }  ///< Change the orientation of the element
+    TwoVector angles() const { return angles_; }           ///< Horizontal/vertical tilts of the element (wrt s-axis)
+    double Tx() const { return angles_.x(); }              ///< Horizontal angle, in rad
+    double Ty() const { return angles_.y(); }              ///< Vertical angle, in rad
 
-    /// Set the element length (m)
-    void setLength(double length) { length_ = length; }
-    /// Element length (m)
-    double length() const { return length_; }
+    void setLength(double length) { length_ = length; }  ///< Set the element length, in m
+    double length() const { return length_; }            ///< Element length, in m
 
     /// Set the element magnetic field strength
     /// \note Strength \f$ k = \frac{e}{p}\frac{\partial B}{\partial x} \f$
     void setMagneticStrength(double k) { magnetic_strength_ = k; }
-    /// Magnetic field strength
-    double magneticStrength() const { return magnetic_strength_; }
+    double magneticStrength() const { return magnetic_strength_; }  ///< Magnetic field strength
 
-    /// Set the beta factor
-    void setBeta(const TwoVector& beta) { beta_ = beta; }
-    /// Beta factor
-    TwoVector beta() const { return beta_; }
+    void setBeta(const TwoVector& beta) { beta_ = beta; }  ///< Set the beta factor
+    TwoVector beta() const { return beta_; }               ///< Beta factor
 
-    /// Set the x-y (horizontal and vertical) dispersions
-    void setDispersion(const TwoVector& disp) { disp_ = disp; }
-    /// Horizontal and vertical dispersions
-    TwoVector dispersion() const { return disp_; }
+    void setDispersion(const TwoVector& disp) { disp_ = disp; }  ///< Set the x-y (horizontal and vertical) dispersions
+    TwoVector dispersion() const { return disp_; }               ///< Horizontal and vertical dispersions
 
-    /// Set the relative position of the element
-    void setRelativePosition(const TwoVector& pos) { rel_pos_ = pos; };
-    /// Relative position of the element
-    TwoVector relativePosition() const { return rel_pos_; }
+    void setRelativePosition(const TwoVector& pos) { rel_pos_ = pos; };  ///< Set the rel. position of the element, in m
+    TwoVector relativePosition() const { return rel_pos_; }              ///< Relative position of the element, in m
 
-    /// Set the aperture for this element
-    void setAperture(aperture::Aperture* apert);
-    /// Set the aperture for this element
-    void setAperture(const aperture::AperturePtr& apert);
-    /// Aperture
-    aperture::Aperture* aperture() const { return aperture_.get(); }
+    void setAperture(aperture::Aperture* apert);                      ///< Set the aperture for this element
+    void setAperture(const aperture::AperturePtr& apert);             ///< Set the aperture for this element
+    aperture::Aperture* aperture() const { return aperture_.get(); }  ///< Aperture object associated to this element
 
-    /// Set the parent element if this one is splitted
-    void setParentElement(const ElementPtr& parent) { parent_elem_ = parent; }
-    /// Parent element if this one is splitted
-    Element* parentElement() const { return parent_elem_.get(); }
+    void setParentElement(const ElementPtr& parent) { parent_elem_ = parent; }  ///< Set the parent element if splitted
+    Element* parentElement() const { return parent_elem_.get(); }  ///< Parent element if this one is splitted
 
     /// Compute the modified field strength of the element for a given energy loss of a particle of given mass and charge
     /// \note \f$ k_e = k \cdot \frac{p}{p-\mathrm{d}p} \cdot \frac{q_{\mathrm{part}}}{q_{\mathrm{b}}} \f$
     double fieldStrength(const LatticeContext&, double, double = -1., int = 0) const;
 
   protected:
-    /// Element type
-    Type type_;
-    /// Element name
-    std::string name_;
-    /// Pointer to the associated aperture object (if any)
-    aperture::AperturePtr aperture_;
-    /// Pointer to the parent element (if divided)
-    ElementPtr parent_elem_;
+    Type type_;                       ///< Element type
+    std::string name_;                ///< Element name
+    aperture::AperturePtr aperture_;  ///< Pointer to the associated aperture object (if any)
+    ElementPtr parent_elem_;          ///< Pointer to the parent element (if divided)
 
-    /// Element longitudinal length
-    double length_;
-    /// Magnetic strength of the object
-    double magnetic_strength_;
+    double length_{0.};             ///< Element longitudinal length, in m
+    double magnetic_strength_{0.};  ///< Magnetic strength of the object
 
-    /// x-y position of the element
-    TwoVector pos_;
-    /// Horizontal and vertical angles of the element
-    TwoVector angles_;
-    /// Longitudinal position of the element
-    double s_;
+    TwoVector pos_;     ///< x-y position of the element, in m
+    TwoVector angles_;  ///< Horizontal and vertical angles of the element, in rad
+    double s_{0.};      ///< Longitudinal position of the element, in m
 
-    /// Beta factor
-    TwoVector beta_;
-    /// Dispersion
-    TwoVector disp_;
-    /// Relative position of the element
-    TwoVector rel_pos_;
+    TwoVector beta_;     ///< Beta factor
+    TwoVector disp_;     ///< Dispersion, in m
+    TwoVector rel_pos_;  ///< Relative position of the element, in m
   };
 
   /// Sorting methods for the beamline construction (using the s position of each elements)

@@ -91,11 +91,11 @@ int main(int argc, char* argv[]) {
       "Main:timesAllowErrors = 10000",
       "Check:epTolErr = 0.01",
       "Beams:setProductionScalesFromLHEF = off",
-      "SLHA:keepSM = on",
+      //"SLHA:keepSM = on",
       "SLHA:minMassSM = 1000.",
       "ParticleDecays:limitTau0 = on",
       "ParticleDecays:tau0Max = 10",
-      "ParticleDecays:allowPhotonRadiation = on",
+      //"ParticleDecays:allowPhotonRadiation = on",
       // CUETP8M1 tuning
       "Tune:pp 14",
       "Tune:ee 7",

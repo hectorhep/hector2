@@ -22,9 +22,9 @@
 #include "Hector/Apertures/ApertureFactory.h"
 #include "Hector/Beamline.h"
 #include "Hector/Elements/ElementsFactory.h"
+#include "Hector/Exception.h"
 #include "Hector/IO/BeamlineFactory.h"
 #include "Hector/IO/HBLFileHandler.h"
-#include "Hector/Exception.h"
 #include "Hector/ParticleStoppedException.h"
 #include "Hector/Propagator.h"
 #include "Hector/Utils/String.h"
@@ -67,19 +67,20 @@ int main() {
   //--- sequencing: gaps in the lattice are filled with drifts
   const auto raw = buildBeamline();
   H_TEST_EQUAL(raw->numElements(), 3, "raw beamline: number of elements");
-  const auto seq = Beamline::sequencedBeamline(raw.get());
-  H_TEST(seq->numElements() > raw->numElements(), "sequenced beamline: drifts added");
+  const auto sequenced_beamline = Beamline::sequencedBeamline(*raw);
+  H_TEST(sequenced_beamline->numElements() > raw->numElements(), "sequenced beamline: drifts added");
   {
     double pos = 0.;
     bool contiguous = true;
-    for (const auto& elem : *seq) {
+    for (const auto& elem : sequenced_beamline->elements()) {
       contiguous &= std::fabs(elem->s() - pos) < 1.e-9;
       pos = elem->s() + elem->length();
     }
     H_TEST(contiguous, "sequenced beamline: elements are contiguous");
     H_TEST_EQUIV(pos, raw->length(), "sequenced beamline: covers up to the last element");
   }
-  H_TEST(seq->context().reference.energy == raw->context().reference.energy, "sequenced beamline: keeps the context");
+  H_TEST(sequenced_beamline->context().reference.energy == raw->context().reference.energy,
+         "sequenced beamline: keeps the context");
 
   //--- copies
   {
@@ -113,7 +114,7 @@ int main() {
 
   //--- propagation
   {
-    const Propagator prop(seq.get());
+    const Propagator prop(sequenced_beamline.get());
     // inside the aperture: through a 2 m, -0.01 T/m quadrupole after a 10 m drift
     auto part = shoot(1.e-4, 1.e-5);
     prop.propagate(part, 20.);
@@ -126,9 +127,9 @@ int main() {
     Beamline drift(30., make("marker", "IP", 0., 0.));
     drift.add(make("marker", "IP", 0., 0.));
     drift.add(make("monitor", "BPM", 25., 0.));
-    const auto drift_seq = Beamline::sequencedBeamline(&drift);
+    const auto drift_sequenced_beamline = Beamline::sequencedBeamline(drift);
     auto free_part = shoot(1.e-3, 1.e-4);
-    Propagator(drift_seq.get()).propagate(free_part, 25.);
+    Propagator(drift_sequenced_beamline.get()).propagate(free_part, 25.);
     H_TEST_EQUIV(free_part.stateVectorAt(25.).position().x(), 1.e-3 + 25. * 1.e-4, "propagation: free drift");
     // outside the aperture: stopped (the exception is thrown from the propagation)
     auto lost = shoot(0.05, 0.);
@@ -145,7 +146,7 @@ int main() {
     Propagator::Options opts;
     opts.aperture_acceptance = false;
     auto through = shoot(0.05, 0.);
-    Propagator(seq.get(), opts).propagate(through, 20.);
+    Propagator(sequenced_beamline.get(), opts).propagate(through, 20.);
     H_TEST(through.stateVectorAt(20.).position().x() != 0., "propagation: aperture acceptance can be disabled");
   }
 

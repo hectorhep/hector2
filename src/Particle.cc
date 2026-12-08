@@ -24,18 +24,13 @@
 
 using namespace hector;
 
-Particle::Particle() : charge_(0), pdgId_(0), physical_(true), stopped_(false) { addPosition(0., StateVector()); }
+Particle::Particle() { addPosition(0., StateVector()); }
 
-Particle::Particle(const StateVector& sv0, double s0) : charge_(0), pdgId_(0), physical_(true), stopped_(false) {
-  addPosition(s0, sv0);
-}
+Particle::Particle(const StateVector& sv0, double s0) { addPosition(s0, sv0); }
 
-Particle::Particle(const LorentzVector& mom, int charge, int pdgid)
-    : charge_(charge), pdgId_(pdgid), physical_(true), stopped_(false) {
+Particle::Particle(const LorentzVector& mom, int charge, int pdgid) : charge_(charge), pdgId_(pdgid) {
   addPosition(0., StateVector(mom));
 }
-
-Particle::~Particle() {}
 
 Particle Particle::fromMassCharge(double mass, int charge) {
   Particle p(StateVector(Vector(Vector::Zero(6)), mass));
@@ -62,7 +57,7 @@ StateVector Particle::stateVectorAt(double s) const {
     throw H_ERROR << "Impossible to interpolate the position at s = " << s << " m.";
   const auto lower_it = std::prev(upper_it);
 
-  //PrintInfo( Form( "Interpolating for s = %.2f between %.2f and %.2f", s, lower_it->first, upper_it->first ) );
+  H_DEBUG << "Interpolating for s = " << s << " between " << lower_it->first << " and " << upper_it->first << ".";
 
   const StateVector &sv_before = lower_it->second, &sv_after = upper_it->second;
   const TwoVector &in = sv_before.position(), &out = sv_after.position();
