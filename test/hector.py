@@ -28,12 +28,10 @@ h_numelems = TH1D('num_elems', ';Number of elements before particle is stopped',
 
 sv = hector.StateVector()
 p_energy = ctx.reference.energy*0.9
-#gun = hector.GaussianParticleGun({'Emin': 6400., 'Emax': 6500., 'Txmax': 10.e-6, 'Tymax': 10.e-6})
-gun = hector.GaussianParticleGun(ctx.reference)  # the reference particle of the lattice
-gun.smearX(0., 10.e-6)
-gun.smearY(0., 10.e-6)
-gun.smearTx(191.541e-6, 20.e-6)
-gun.smearTy(0., 20.e-6)
+# the particles are those of the reference particle of the lattice
+gun = hector.GunGenerator(ctx.reference, hector.GunParameters(
+    x=hector.Gaussian(0., 10.e-6), y=hector.Gaussian(0., 10.e-6),
+    tx=hector.Gaussian(191.541e-6, 20.e-6), ty=hector.Gaussian(0., 20.e-6)))
 
 for i in range(50000):
     try:

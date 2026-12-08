@@ -22,11 +22,10 @@ def main(argv):
     for rp in rps:
         hm_pot[rp.name] = TH2D('hm_pot_'+rp.name, rp.name+';x (mm);y (mm)', 200, -25., 25., 200, -25., 25. )
 
-    gun = pyhector.GaussianParticleGun(parser.context.reference)
-    gun.smearX(0., 10.e-6) # vertex size
-    gun.smearY(0., 10.e-6)
-    gun.smearTx(191.546e-6, 20.e-6) # crossing angle / beam divergence
-    gun.smearTy(0., 20.e-6)
+    gun_params = pyhector.GunParameters(
+        x=pyhector.Gaussian(0., 10.e-6), y=pyhector.Gaussian(0., 10.e-6),  # vertex size
+        tx=pyhector.Gaussian(191.546e-6, 20.e-6), ty=pyhector.Gaussian(0., 20.e-6))  # crossing angle / beam divergence
+    gun = pyhector.GunGenerator(parser.context.reference, gun_params)
 
     xi_values = [0.05]  # the momentum loss is drawn from a fixed spectrum, set for each value below
 
@@ -36,7 +35,8 @@ def main(argv):
         if i % max(num_particles // 10, 1) == 0:
             print('particle', i, '/', num_particles, 'generated')
         for xi in xi_values:
-            gun.setXiSpectrum(pyhector.Fixed(xi))
+            gun_params.xi = pyhector.Fixed(xi)
+            gun.parameters = gun_params
             p = gun.shoot()
             initial_state = p.firstStateVector
             hm_vertex.Fill(initial_state.x*1.e3, initial_state.y*1.e3)

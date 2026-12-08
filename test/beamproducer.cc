@@ -37,10 +37,9 @@ int main(int argc, char* argv[]) {
                          {"max-xi", "maximal particle momentum loss", 0.1, &max_xi},
                      });
 
-  //hector::beam::gaussianParticleGun gun(6000., 6500.);
-  const hector::Reference ref;  // default beam
-  hector::beam::Xiscanner gun(ref, num_particles, min_xi, max_xi);
-  for (unsigned short i = 0; i < num_particles; ++i) {
+  const hector::Reference ref;                                                                       // default beam
+  hector::beam::GunGenerator gun(ref, {.xi = hector::beam::Grid{{min_xi, max_xi}, num_particles}});  // scan of xi
+  for (unsigned int i = 0; i < num_particles; ++i) {
     hector::Particle p = gun.shoot();
     //p.dump();
     cout << p.firstStateVector().xi(ref.energy) << endl;

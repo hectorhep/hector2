@@ -82,14 +82,14 @@ int main(int argc, char* argv[]) {
     }
   }
 
-  hector::beam::GaussianParticleGun gun(*parser.beamline());
-  //gun.setElimits( particles_energy*0.95, particles_energy );
-  gun.smearEnergy(particles_energy, 0.);
-  gun.smearX(0., beam_lateral_width_ip);
-  gun.smearY(0., beam_lateral_width_ip);
-  gun.smearTx(crossing_angle_x, beam_angular_divergence_ip);
-  gun.smearTy(crossing_angle_y, beam_angular_divergence_ip);
-  //hector::BeamProducer::Xscanner gun( num_particles, parser.context().reference.energy, 0., 0.01 );
+  using namespace hector::beam;
+  GunGenerator gun(*parser.beamline(),
+                   {.x = Gaussian{0., beam_lateral_width_ip},
+                    .y = Gaussian{0., beam_lateral_width_ip},
+                    .tx = Gaussian{crossing_angle_x, beam_angular_divergence_ip},
+                    .ty = Gaussian{crossing_angle_y, beam_angular_divergence_ip},
+                    .energy = Fixed{particles_energy}});
+  H_INFO << gun.parameters();
 
   unsigned int num_stopped = 0, num_out_of_range = 0;
   map<const hector::element::ElementPtr, unsigned short> stopped_at;

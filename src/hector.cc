@@ -77,9 +77,7 @@ int main(int argc, char* argv[]) {
     hector::Propagator prop(parser.beamline());
     //parser.beamline()->dump();
 
-    hector::beam::GaussianParticleGun gun(ref);
-    gun.smearEnergy(ref.energy, 0.);
-    //hector::beam::TXscanner gun(num_part, ref.energy, 0., 1.);
+    hector::beam::GunGenerator gun(ref);  // (particles of the reference energy, on axis)
     map<string, unsigned int> stopping_elements;
     for (unsigned int i = 0; i < num_part; ++i) {
       hector::Particle p = gun.shoot();

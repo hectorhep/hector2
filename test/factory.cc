@@ -48,7 +48,8 @@ int main(int argc, char* argv[]) {
                            "sdipole",
                            "hkicker",
                            "vkicker"})
-    H_TEST(std::find(elements.begin(), elements.end(), name) != elements.end(), std::string("element registered: ") + name);
+    H_TEST(std::find(elements.begin(), elements.end(), name) != elements.end(),
+           std::string("element registered: ") + name);
   for (const auto& name : elements) {
     const double strength = (name == "hquadrupole" || name == "vquadrupole") ? -0.01 : 1.e-3;
     const auto elem = ElementsFactory::get().build(name, "elem_" + name, 10., 2., strength);
@@ -57,18 +58,17 @@ int main(int argc, char* argv[]) {
   }
   H_TEST_EQUAL(ElementsFactory::get().build("monitor", "M", 0., 1., 0.)->type(), element::aMonitor, "monitor type");
   H_TEST_EQUAL(ElementsFactory::get().build("marker", "M", 0., 1., 0.)->type(), element::aMarker, "marker type");
-  H_TEST_EQUAL(ElementsFactory::get().build("hquadrupole", "Q", 0., 1., -0.02)->magneticStrength(),
-               -0.02,
-               "magnetic strength");
+  H_TEST_EQUAL(
+      ElementsFactory::get().build("hquadrupole", "Q", 0., 1., -0.02)->magneticStrength(), -0.02, "magnetic strength");
   H_TEST_EXCEPT([] { ElementsFactory::get().build("nonexistent", "X", 0., 1., 0.); }, "unknown element");
 
   //--- apertures
-  for (const auto& [name, shape] : std::vector<std::pair<std::string, std::vector<double> > >{
-           {"circular", {0.05}},
-           {"elliptic", {0.05, 0.03}},
-           {"rectangular", {0.05, 0.03}},
-           {"rect-elliptic", {0.05, 0.03, 0.04, 0.02}},
-           {"rect-circular", {0.05, 0.03, 0.04}}}) {
+  for (const auto& [name, shape] :
+       std::vector<std::pair<std::string, std::vector<double> > >{{"circular", {0.05}},
+                                                                  {"elliptic", {0.05, 0.03}},
+                                                                  {"rectangular", {0.05, 0.03}},
+                                                                  {"rect-elliptic", {0.05, 0.03, 0.04, 0.02}},
+                                                                  {"rect-circular", {0.05, 0.03, 0.04}}}) {
     const auto aper = AperturesFactory::get().build(name, shape, TwoVector(0.001, 0.));
     H_TEST(aper && aper->contains(TwoVector(0.001, 0.)) && !aper->contains(TwoVector(0.5, 0.)),
            "build aperture " + name);
@@ -94,7 +94,7 @@ int main(int argc, char* argv[]) {
     auto gen = GeneratorsFactory::get().build("gun", ref, {});
     auto* gun = dynamic_cast<beam::GunGenerator*>(gen.get());
     H_TEST(gun != nullptr, "gun generator type");
-    gun->gun().setXiSpectrum(beam::Uniform(0.02, 0.1));
+    gun->setParameters({.xi = beam::Uniform{{0.02, 0.1}}});
     bool in_range = true;
     for (int i = 0; i < 50; ++i) {
       const auto evt = gen->generate();
