@@ -91,7 +91,7 @@ void StateVector::setM(double mass) {
     if (momentum().norm() != 0.)
       (*this)[E] = std::hypot(momentum().norm(), m_);  // match the energy accordingly
     else {
-      const int sign = 1;  //FIXME
+      const int sign = 1;  // state vectors only describe particles propagating along +z (the angles are tangents)
       setMomentum(LorentzVector(
           0., 0., sign * std::sqrt(energy() * energy() - m_ * m_), energy()));  // longitudinal momentum only
     }
