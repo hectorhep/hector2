@@ -155,7 +155,7 @@ int main(int argc, char* argv[]) {
     hector::root::Canvas c("hitmap_combined", top_label.c_str());
     unsigned int num_rows = sqrt(m_hitmaps.size()),
                  num_cols = m_hitmaps.size() / num_rows + (m_hitmaps.size() % num_rows == 0 ? 0 : 1);
-    c.Divide(num_rows, num_cols);
+    c.Divide(num_cols, num_rows);  // (columns first)
     c.Pad()->SetTopMargin(0.2);
     unsigned short i = 0;
     for (auto& hm : m_hitmaps) {
