@@ -38,7 +38,9 @@ namespace hector::aperture {
   /// Round shape aperture
   class Circular : public Elliptic {
   public:
-    explicit Circular(double radius, const TwoVector& pos = TwoVector{}) : Elliptic(radius, radius, pos) {}
+    explicit Circular(double radius, const TwoVector& pos = TwoVector{}) : Elliptic(radius, radius, pos) {
+      type_ = aCircularAperture;
+    }
 
     AperturePtr clone() const override { return std::make_shared<Circular>(*this); }
   };

@@ -52,6 +52,8 @@ REGISTER_APERTURE(
     "rect-circular",
     3,
     [](const std::vector<double>& p, const hector::TwoVector& pos) {
-      return std::make_unique<hector::aperture::RectElliptic>(p[0], p[1], p[2], p[2], pos);
+      auto aper = std::make_unique<hector::aperture::RectElliptic>(p[0], p[1], p[2], p[2], pos);
+      aper->setType(hector::aperture::aRectCircularAperture);
+      return aper;
     },
     "Intersection of a rectangle (half-sizes a, b) and a circle (radius c), in m");
