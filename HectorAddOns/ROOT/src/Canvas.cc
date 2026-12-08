@@ -134,6 +134,8 @@ void Canvas::Prettify(TH1* obj) {
     obj->GetYaxis()->SetTickLength(0.03);
   }
   obj->SetStats(false);
+  if (obj->InheritsFrom("TH2") && gPad)  // room for the colour palette
+    gPad->SetRightMargin(0.16);
 
   // axis titles, parsed from "x@@y@@unit?format@@distribution"
   const std::string title = obj->GetTitle();
