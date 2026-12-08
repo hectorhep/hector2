@@ -20,228 +20,75 @@
 #define Hector_Utils_BeamProducer
 
 #include <cstdint>
-#include <memory>
-#include <random>
-#include <vector>
+#include <iosfwd>
+#include <optional>
 
 #include "Hector/Particle.h"
 #include "Hector/Reference.h"
 #include "Hector/Utils/Distribution.h"
 #include "Hector/Utils/ParticleGenerator.h"
 
-/// Generator for beam of particles
 namespace hector {
   class Beamline;
-}
+}  // namespace hector
 
 namespace hector::beam {
-  /// Lower and upper limits
-  typedef std::pair<float, float> params_t;
-  /// Generic scanner for a given granularity of a parameter
-  class LinearScanner {
-  public:
-    /// Class constructor
-    LinearScanner(unsigned short num_part,
-                  float p1_ini,
-                  float p1_end,
-                  float p2_ini,
-                  float p2_end = 999.,
-                  float e_ini = 0.,
-                  float e_end = 0.,
-                  float s_ini = 0.)
-        : num_part_(num_part),
-          p1_(p1_ini, (p1_end == 999.) ? p1_ini : p1_end),
-          p2_(p2_ini, (p2_end == 999.) ? p2_ini : p2_end),
-          e_(e_ini, e_end),
-          s_(s_ini, s_ini) {}
-    unsigned short next();  ///< Get the next event number to scan
-    /// Number of particles to generate to perform a full scan
-    unsigned short numScanParticles() const { return num_part_; }
-    virtual Particle shoot() = 0;  ///< Generate a new particle
+  /// Configuration of a beam gun: the distribution of each coordinate of the particles
+  ///
+  /// By default, the particles are those of the reference particle of the lattice (see Reference), shot at its
+  /// energy from the origin, along the axis.
+  struct GunParameters {
+    std::uint64_t seed{1};               ///< Seed of the random number generator
+    Distribution s{Fixed{0.}};           ///< Initial longitudinal position (m)
+    Distribution x{Fixed{0.}};           ///< Initial horizontal position (m)
+    Distribution y{Fixed{0.}};           ///< Initial vertical position (m)
+    Distribution tx{Fixed{0.}};          ///< Initial horizontal angle (rad)
+    Distribution ty{Fixed{0.}};          ///< Initial vertical angle (rad)
+    Distribution xi{Fixed{0.}};          ///< Relative energy loss with respect to the reference particle
+    std::optional<Distribution> energy;  ///< Absolute energy (GeV): if set, it takes precedence over xi
+    std::optional<double> mass;          ///< Particles mass (GeV/c2), the reference one by default
+    std::optional<int> charge;           ///< Particles charge (e), the reference one by default
+    int pdg_id{2212};                    ///< Particles PDG id
 
-  protected:
-    unsigned short num_part_;    ///< Number of particles to generate to perform a full scan
-    unsigned short num_gen_{0};  ///< Number of particles already generated in the scan
-    params_t p1_;                ///< Lower and upper limits for the first scan parameter
-    params_t p2_;                ///< Lower and upper limits for the second scan parameter
-    params_t e_;                 ///< Lower and upper limits on the beam energy
-    params_t s_;                 ///< Lower and upper limits for the s coordinate to generate
+    void validate() const;  ///< Check all distributions (throws if one is invalid)
   };
+  std::ostream& operator<<(std::ostream&, const GunParameters&);  ///< Human-readable printout of gun configuration
 
-  /// Beam of particles to scan the optics following the x axis
-  class Xscanner : public LinearScanner {
-  public:
-    /// Class constructor
-    /// \param[in] num_part number of particles to generate for a full scan
-    /// \param[in] e_ini initial energy for the particles
-    /// \param[in] x_min minimal parameter value
-    /// \param[in] x_max maximal parameter value
-    /// \param[in] y fixed parameter value
-    /// \param[in] s_ini initial s position
-    Xscanner(unsigned short num_part, float e_ini, float x_min, float x_max, float y = 0., float s_ini = 0.)
-        : LinearScanner(num_part, x_min, x_max, y, y, e_ini, e_ini, s_ini) {}
-    Particle shoot() override;
-  };
-
-  /// Beam of particles to scan the optics following the y axis
-  class Yscanner : public LinearScanner {
-  public:
-    /// Class constructor
-    /// \param[in] num_part number of particles to generate for a full scan
-    /// \param[in] e_ini initial energy for the particles
-    /// \param[in] x fixed parameter value
-    /// \param[in] y_min minimal parameter value
-    /// \param[in] y_max maximal parameter value
-    /// \param[in] s_ini initial s position
-    Yscanner(unsigned short num_part, float e_ini, float y_min, float y_max, float x = 0., float s_ini = 0.)
-        : LinearScanner(num_part, y_min, y_max, x, x, e_ini, e_ini, s_ini) {}
-    Particle shoot() override;
-  };
-
-  /// Beam of particles to scan the optics with respect to the x angle
-  class TXscanner : public LinearScanner {
-  public:
-    /// Class constructor
-    /// \param[in] num_part number of particles to generate for a full scan
-    /// \param[in] e_ini initial energy for the particles
-    /// \param[in] tx_min minimal parameter value
-    /// \param[in] tx_max maximal parameter value
-    /// \param[in] ty fixed parameter value
-    /// \param[in] s_ini initial s position
-    TXscanner(unsigned short num_part, float e_ini, float tx_min, float tx_max, float ty = 0., float s_ini = 0.)
-        : LinearScanner(num_part, tx_min, tx_max, ty, ty, e_ini, e_ini, s_ini) {}
-    Particle shoot() override;
-  };
-
-  /// Beam of particles to scan the optics with respect to the y angle
-  class TYscanner : public LinearScanner {
-  public:
-    /// Class constructor
-    /// \param[in] num_part number of particles to generate for a full scan
-    /// \param[in] e_ini initial energy for the particles
-    /// \param[in] tx fixed parameter value
-    /// \param[in] ty_min minimal parameter value
-    /// \param[in] ty_max maximal parameter value
-    /// \param[in] s_ini initial s position
-    TYscanner(unsigned short num_part, float e_ini, float ty_min, float ty_max, float tx = 0., float s_ini = 0.)
-        : LinearScanner(num_part, ty_min, ty_max, tx, tx, e_ini, e_ini, s_ini) {}
-    Particle shoot() override;
-  };
-  /// Beam of particles to scan the optics with respect to the longitudinal momentum loss
-  class Xiscanner : public LinearScanner {
-  public:
-    /// Class constructor
-    /// \param[in] ref Reference particle (beam energy and particles mass)
-    /// \param[in] num_part number of particles to generate for a full scan
-    /// \param[in] xi_min minimal parameter value
-    /// \param[in] xi_max maximal parameter value
-    /// \param[in] x horizontal particle position
-    /// \param[in] y vertical particle position
-    /// \param[in] s_ini initial s position
-    Xiscanner(const Reference& ref,
-              unsigned short num_part,
-              float xi_min,
-              float xi_max,
-              float x = 0.,
-              float y = 0.,
-              float s_ini = 0.);
-    Particle shoot() override;
-
-  private:
-    float mass_;  ///< particles mass (GeV/c2)
-  };
-
-  /// A beam of particles, shot with a given energy or spectrum
+  /// A beam of particles, shot with a given energy or spectrum: each event is made of one particle
   ///
   /// The reference particle of a lattice (see Beamline::reference) gives the meaning of the \f$ \xi \f$ spectrum.
-  /// By default, the particles are those of the reference, shot at its energy from the origin, along the axis.
   /// \code
-  /// beam::Gun gun(*twiss.beamline(), 42);                         // seeded: the sequence is reproducible
-  /// gun.setXiSpectrum(beam::PowerLaw(1.2, 0.02, 0.2));            // 0.02 < xi < 0.2, as xi^-1.2
-  /// gun.setX(beam::Gaussian(0., 10.e-6)).setTx(beam::Gaussian(191.5e-6, 20.e-6));
+  /// beam::GunGenerator gun(*twiss.beamline(), {.seed = 42,
+  ///                                            .x = beam::Gaussian{0., 10.e-6},
+  ///                                            .tx = beam::Gaussian{191.5e-6, 20.e-6},
+  ///                                            .xi = beam::PowerLaw{1.2, 0.02, 0.2}});  // 0.02 < xi < 0.2, as xi^-1.2
+  /// const auto particle = gun.shoot();
   /// \endcode
+  /// A parameter can be scanned using a beam::Grid, e.g. `.xi = beam::Grid{0., 0.1, 50}` for 50 values from 0 to 0.1.
   /// \note Not thread-safe: each thread shoots with its own gun (and seed).
-  class Gun {
+  class GunGenerator final : public ParticleGenerator {
   public:
-    /// Build a gun of reference particles
+    /// Build a gun
     /// \param[in] ref Reference particle, the one of the lattice the particles are propagated through
-    /// \param[in] seed Seed of the random number generator
-    explicit Gun(const Reference& ref, std::uint64_t seed = 1);
-    /// Build a gun of reference particles for a beamline
-    explicit Gun(const Beamline& bl, std::uint64_t seed = 1);
-    virtual ~Gun() = default;
+    /// \param[in] params Configuration of the gun
+    explicit GunGenerator(const Reference& ref, const GunParameters& params = GunParameters());
+    /// Build a gun for the reference particle of a beamline
+    explicit GunGenerator(const Beamline& bl, const GunParameters& params = GunParameters());
 
-    /// Generate one particle
-    Particle shoot();
-    /// Reset the random number generator
-    void seed(std::uint64_t seed) { gen_.seed(seed); }
+    Particle shoot();                                                         ///< Generate one particle
+    Particles generate(bool = false) override { return Particles{shoot()}; }  ///< One event: a single particle
+    Particle diffractiveProton() override { return shoot(); }                 ///< Generate a single proton
 
-    /// Reference particle
-    const Reference& reference() const { return ref_; }
-
-    /// Set the distribution of the initial longitudinal position (m)
-    Gun& setS(const Distribution& dist);
-    /// Set the distribution of the initial horizontal position (m)
-    Gun& setX(const Distribution& dist);
-    /// Set the distribution of the initial vertical position (m)
-    Gun& setY(const Distribution& dist);
-    /// Set the distribution of the initial horizontal angle (rad)
-    Gun& setTx(const Distribution& dist);
-    /// Set the distribution of the initial vertical angle (rad)
-    Gun& setTy(const Distribution& dist);
-    /// Set the spectrum as the distribution of the relative energy loss \f$ \xi \f$ with respect to the reference
-    Gun& setXiSpectrum(const Distribution& dist);
-    /// Set the spectrum as the distribution of the absolute energy (GeV)
-    Gun& setEnergySpectrum(const Distribution& dist);
-
-    /// Particles mass (GeV/c2)
-    double particleMass() const { return mass_; }
-    /// Set the particles mass (GeV/c2)
-    void setParticleMass(double mass) { mass_ = mass; }
-    /// Particles charge (e)
-    int particleCharge() const { return charge_; }
-    /// Set the particles charge (e)
-    void setParticleCharge(int charge) { charge_ = charge; }
-    /// Particles PDG id
-    int particlePDGid() const { return pdg_id_; }
-    /// Set the particles PDG id
-    void setParticlePDGid(int pdg_id) { pdg_id_ = pdg_id; }
+    void seed(std::uint64_t seed);                       ///< Reset the random number generator and the event counter
+    const Reference& reference() const { return ref_; }  ///< Reference particle
+    const GunParameters& parameters() const { return params_; }  ///< Configuration of the gun
+    void setParameters(const GunParameters& params);  ///< Change the configuration of the gun (RNG+#event untouched)
 
   private:
     Reference ref_;
+    GunParameters params_;
     Generator gen_;
-    std::unique_ptr<Distribution> s_, x_, y_, tx_, ty_, spectrum_;
-    bool spectrum_is_xi_{true};
-    double mass_;
-    int charge_, pdg_id_{2212};
-  };
-
-  /// A beam with gaussian-smeared coordinates and energy
-  class GaussianParticleGun : public Gun {
-  public:
-    using Gun::Gun;
-    void smearX(double x_mean, double x_sigma) { setX(Gaussian(x_mean, x_sigma)); }
-    void smearY(double y_mean, double y_sigma) { setY(Gaussian(y_mean, y_sigma)); }
-    void smearTx(double tx_mean, double tx_sigma) { setTx(Gaussian(tx_mean, tx_sigma)); }
-    void smearTy(double ty_mean, double ty_sigma) { setTy(Gaussian(ty_mean, ty_sigma)); }
-    /// Smear the energy (GeV)
-    void smearEnergy(double e_mean, double e_sigma) { setEnergySpectrum(Gaussian(e_mean, e_sigma)); }
-    /// Smear the relative energy loss with respect to the reference
-    void smearXi(double xi_mean, double xi_sigma) { setXiSpectrum(Gaussian(xi_mean, xi_sigma)); }
-  };
-
-  /// Gun wrapped as a registered ("gun") particle generator: each event is made of one particle
-  /// \note The gun is accessible, to be configured (distributions, seed...), through gun()
-  class GunGenerator : public ParticleGenerator {
-  public:
-    /// \param[in] ref Reference particle
-    /// \param[in] seed Seed of the random number generator
-    explicit GunGenerator(const Reference& ref, std::uint64_t seed = 1) : gun_(ref, seed) {}
-    Particles generate(bool) override { return Particles{gun_.shoot()}; }
-    Gun& gun() { return gun_; }
-
-  private:
-    Gun gun_;
+    std::uint64_t event_{0};  ///< Number of particles shot, for the grids
   };
 }  // namespace hector::beam
 

@@ -143,9 +143,10 @@ int main(int argc, char* argv[]) {
     ++i;
   }
 
-  hector::beam::GaussianParticleGun gun(ctx.reference);
-  gun.smearX(offset.at(0), beam_lateral_width_ip);
-  gun.smearY(offset.at(1), beam_lateral_width_ip);
+  using namespace hector::beam;
+  GunGenerator gun(ctx.reference,
+                   {.x = Gaussian{offset.at(0), beam_lateral_width_ip}, .y = Gaussian{offset.at(1), beam_lateral_width_ip}});
+  H_INFO << gun.parameters();
 
   hector::Timer tmr;
 
@@ -164,9 +165,10 @@ int main(int argc, char* argv[]) {
           (crossing_angles_x.size() == propagators.size()) ? crossing_angles_x.at(j) : crossing_angles_x.at(0);
       const double crossing_angle_y =
           (crossing_angles_y.size() == propagators.size()) ? crossing_angles_y.at(j) : crossing_angles_y.at(0);
-      gun.smearTx(crossing_angle_x, beam_angular_divergence_ip);
-      gun.smearTy(crossing_angle_y, beam_angular_divergence_ip);
-      //gun.smearTy( crossing_angle_y, 0. );
+      auto params = gun.parameters();  // (the crossing angle depends on the beamline)
+      params.tx = Gaussian{crossing_angle_x, beam_angular_divergence_ip};
+      params.ty = Gaussian{crossing_angle_y, beam_angular_divergence_ip};
+      gun.setParameters(params);
       hector::Particle p = gun.shoot();
       p.firstStateVector().setXi(xi, ctx.reference.energy);
       //      p.firstStateVector().setKick( 0. );

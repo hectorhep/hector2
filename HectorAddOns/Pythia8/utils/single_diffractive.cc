@@ -110,11 +110,11 @@ int main(int argc, char* argv[]) {
   }};
   const auto gen = hector::GeneratorsFactory::get().build("pythia8", ref, config);
 
-  hector::beam::GaussianParticleGun gun(ref);
-  gun.smearX(0., vertex_size);
-  gun.smearY(0., vertex_size);
-  gun.smearTx(crossing_angle_x, beam_divergence);
-  gun.smearTy(0., beam_divergence);
+  hector::beam::GunGenerator gun(ref,
+                                 {.x = hector::beam::Gaussian{0., vertex_size},
+                                  .y = hector::beam::Gaussian{0., vertex_size},
+                                  .tx = hector::beam::Gaussian{crossing_angle_x, beam_divergence},
+                                  .ty = hector::beam::Gaussian{0., beam_divergence}});
 
   for (unsigned short i = 0; i < num_events; ++i) {
     const double ev_weight = 1. / num_events;
