@@ -259,8 +259,7 @@ void Twiss::findInteractionPoint() {
   std::string line;
   in_file_.seekg(in_file_lastline_);
 
-  while (!in_file_.eof()) {
-    std::getline(in_file_, line);
+  while (std::getline(in_file_, line)) {
     const ValuesCollection values = tokenise(line);
     if (values.empty())
       continue;
@@ -296,8 +295,7 @@ void Twiss::parseElements() {
   in_file_.seekg(in_file_lastline_);  // return to the first element line
 
   bool has_next_element = false;
-  while (!in_file_.eof()) {  // retrieve the next line from the Twiss file
-    std::getline(in_file_, line);
+  while (std::getline(in_file_, line)) {  // retrieve the next line from the Twiss file
     // extract the list of properties
     const ValuesCollection values = tokenise(line);
     if (values.empty())
