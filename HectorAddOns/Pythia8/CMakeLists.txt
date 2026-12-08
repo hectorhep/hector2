@@ -22,3 +22,8 @@ if(TARGET HectorROOT)
   target_link_libraries(single_diffractive Hector2 HectorPythia8 HectorROOT ${PYTHIA8} dl)
   target_include_directories(single_diffractive PRIVATE ${PYTHIA8_INCLUDE})
 endif()
+
+if(BUILD_TESTS AND TEST generator_factory)
+  set_tests_properties(generator_factory PROPERTIES
+      ENVIRONMENT "LD_LIBRARY_PATH=$<TARGET_FILE_DIR:HectorPythia8>:$ENV{LD_LIBRARY_PATH}")
+endif()
