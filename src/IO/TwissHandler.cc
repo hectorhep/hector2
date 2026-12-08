@@ -455,6 +455,8 @@ element::ElementPtr Twiss::parseElement(const ValuesCollection& values) {
           shape = {aper_1, aper_2, elem_map_floats.get("aper_3")};
           break;
         default:
+          H_WARNING << "Aperture type \"" << elem_map_str.get("apertype") << "\" of element \"" << name
+                    << "\" is not supported: the element is considered without aperture.";
           break;
       }
       if (!aper_module.empty())
@@ -538,6 +540,8 @@ aperture::Type Twiss::findApertureTypeByApertype(std::string apertype) {
     return aperture::aCircularAperture;
   if (apertype == "rectellipse")
     return aperture::aRectEllipticAperture;
+  if (apertype == "lhcscreen")  // rectangle (a, b) and circle (r)
+    return aperture::aRectCircularAperture;
   if (apertype == "racetrack")
     return aperture::aRaceTrackAperture;
   if (apertype == "octagon")
