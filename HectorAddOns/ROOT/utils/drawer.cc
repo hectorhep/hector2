@@ -147,6 +147,11 @@ int main(int argc, char* argv[]) {
 
   hector::Timer tmr;
 
+  // where the particles are stopped (one trajectory end point per stopped particle) and by which element
+  vector<TGraph> gr_stop_x(propagators.size()), gr_stop_y(propagators.size());
+  vector<map<string, unsigned int> > stopped_by(propagators.size());
+  vector<unsigned int> num_stopped(propagators.size(), 0), num_shot(propagators.size(), 0);
+
   for (size_t i = 0; i < num_particles; ++i) {
     if (num_particles > 10 && i % (num_particles / 10) == 0)
       cout << "> event " << i << " / " << num_particles << endl;
@@ -167,11 +172,20 @@ int main(int argc, char* argv[]) {
       //----- beamline propagation
       TGraph gr_x, gr_y;  // 1 graph for each trajectory
       tmr.reset();
+      ++num_shot[j];
+      bool stopped = false;
       try {
         prop.propagate(p, max_s);
       } catch (hector::ParticleStoppedException& e) {
+        stopped = true;
+        ++num_stopped[j];
+        ++stopped_by[j][e.stoppingElement()->name()];
       }
       h_timing[j]->Fill(tmr.elapsed() * 1.e3);  // in ms
+      if (stopped) {                            // last point of the trajectory computed before the particle was stopped
+        gr_stop_x[j].SetPoint(gr_stop_x[j].GetN(), p.lastS(), p.lastStateVector().position().x());
+        gr_stop_y[j].SetPoint(gr_stop_y[j].GetN(), p.lastS(), p.lastStateVector().position().y());
+      }
       for (const auto& pos : p) {
         gr_x.SetPoint(gr_x.GetN(), pos.first, pos.second.position().x());
         gr_y.SetPoint(gr_y.GetN(), pos.first, pos.second.position().y());
@@ -195,6 +209,20 @@ int main(int argc, char* argv[]) {
       mg_y[j]->Add((TGraph*)gr_y.Clone());
       ++j;
     }
+  }
+
+  // fraction of particles stopped by the apertures, and where
+  for (size_t j = 0; j < propagators.size(); ++j) {
+    H_INFO.log([&](auto& log) {
+      log << Form("Beam %zu: %.1f%% of the particles (%u/%u) stopped by the apertures before s = %.1f m",
+                  j + 1,
+                  num_shot[j] > 0 ? 100. * num_stopped[j] / num_shot[j] : 0.,
+                  num_stopped[j],
+                  num_shot[j],
+                  max_s);
+      for (const auto& [name, num] : stopped_by[j])
+        log << Form("\n\t>> %5.1f%% in %s", 100. * num / num_shot[j], name.c_str());
+    });
   }
 
   // drawing part
