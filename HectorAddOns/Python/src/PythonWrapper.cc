@@ -450,7 +450,7 @@ PYBIND11_MODULE(pyhector, m) {
            "Vertical position smearing (in metres)");
 
   py::class_<hector::ParticleGenerator>(m, "ParticleGenerator", "A generic source of particles")
-      .def("generate", &hector::ParticleGenerator::generate, "Generate one event (a list of particles)");
+      .def("generate", &hector::ParticleGenerator::generate, "Generate one event (a list of particles)", py::arg("stable") = false);
   py::class_<hector::beam::GunGenerator, hector::ParticleGenerator>(
       m, "GunGenerator", "A beam gun as a particle generator")
       .def(py::init<const hector::Reference&, std::uint64_t>(), "reference"_a, "seed"_a = 1)
