@@ -465,6 +465,8 @@ element::ElementPtr Twiss::parseElement(const ValuesCollection& values) {
           shape = {aper_1, aper_2, elem_map_floats.get("aper_3")};
           break;
         default:
+          if (apertype == aperture::anInvalidAperture && lowercase(trim(elem_map_str.get("apertype"))) == "none")
+            break;  // (no aperture defined)
           H_WARNING << "Aperture type \"" << elem_map_str.get("apertype") << "\" of element \"" << name
                     << "\" is not supported: the element is considered without aperture.";
           break;

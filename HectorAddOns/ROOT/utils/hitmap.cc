@@ -25,6 +25,8 @@
 #include <TH1.h>
 #include <TH2.h>
 
+#include <cmath>
+
 #include "HectorROOT/Canvas.h"
 #include "HectorROOT/DrawUtils.h"
 
@@ -36,6 +38,7 @@ int main(int argc, char* argv[]) {
   double crossing_angle_x, crossing_angle_y;
   double hitmaps_dist = -1.;
   double beam_angular_divergence_ip, beam_lateral_width_ip, particles_energy;
+  double half_range_x, half_range_y;
   double s_pos;
 
   hector::ArgsParser args(
@@ -51,8 +54,13 @@ int main(int argc, char* argv[]) {
         "beam angular divergence at the interaction point (rad)",
         30.23e-6,
         &beam_angular_divergence_ip},
-       {"--beam-width", "beam lateral width at the interaction point (m)", 13.63e-6, &beam_lateral_width_ip},
-       {"--particles-energy", "beam particles energy (GeV)", 6500., &particles_energy}});
+       {"beam-width", "beam lateral width at the interaction point (m)", 13.63e-6, &beam_lateral_width_ip},
+       {"particles-energy",
+        "beam particles energy (GeV, default: reference energy of the beamline)",
+        -1.,
+        &particles_energy},
+       {"range-x", "horizontal half-range of the hitmaps (mm)", 25., &half_range_x},
+       {"range-y", "vertical half-range of the hitmaps (mm)", 50., &half_range_y}});
   hector::io::Twiss parser(twiss_filename, interaction_point, s_pos);
   parser.printInfo();
 
@@ -62,11 +70,9 @@ int main(int argc, char* argv[]) {
 
   hector::Propagator prop(parser.beamline());
 
-  //TH2D hitmap( "hitmap", "x (mm)@@y (mm)", 200, -10., 10., 200, -10., 10. );
-  //TH2D hitmap( "hitmap", "x (mm)@@y (mm)", 200, -5., 5., 200, -5., 5. );
-  TH2D hitmap("hitmap", "x (mm)@@y (mm)", 200, -25., 25., 200, -50., 50.);
-  //TH2D hitmap( "hitmap", "x (mm)@@y (mm)", 200, -1., 1., 200, -1., 1. );
-  //TH2D hitmap( "hitmap", "x (mm)@@y (mm)", 200, 80., 120., 200, -50., 50. );
+  if (particles_energy <= 0.)  // by default, particles carry the energy of the lattice reference particle
+    particles_energy = parser.context().reference.energy;
+  TH2D hitmap("hitmap", "x (mm)@@y (mm)", 200, -half_range_x, half_range_x, 200, -half_range_y, half_range_y);
   map<float, TH2D*> m_hitmaps;
   if (hitmaps_dist > 0.) {
     double s = 0.;
@@ -85,10 +91,11 @@ int main(int argc, char* argv[]) {
   gun.smearTy(crossing_angle_y, beam_angular_divergence_ip);
   //hector::BeamProducer::Xscanner gun( num_particles, parser.context().reference.energy, 0., 0.01 );
 
-  unsigned short num_stopped = 0;
+  unsigned int num_stopped = 0, num_out_of_range = 0;
   map<const hector::element::ElementPtr, unsigned short> stopped_at;
+  const size_t progress_step = std::max<size_t>(1, num_particles / 10);
   for (size_t i = 0; i < num_particles; ++i) {
-    if ((int)(i * (double)num_particles / num_particles) % 1000 == 0)
+    if (i % progress_step == 0)
       H_INFO << ">>> Generating particle " << i << " / " << num_particles;
 
     hector::Particle p = gun.shoot();
@@ -96,21 +103,25 @@ int main(int argc, char* argv[]) {
       prop.propagate(p, s_pos);
       const hector::TwoVector pos(p.stateVectorAt(s_pos).position() - offset);
       hitmap.Fill(pos.x() * 1.e3, pos.y() * 1.e3);
+      if (std::fabs(pos.x() * 1.e3) >= half_range_x || std::fabs(pos.y() * 1.e3) >= half_range_y)
+        ++num_out_of_range;
     } catch (hector::ParticleStoppedException& pse) {
       stopped_at[pse.stoppingElement()]++;
       num_stopped++;
     }
-    for (auto& hm : m_hitmaps) {  // propagate at every position step
+    // the trajectory already computed (up to the stopping point, if any) is used for all intermediate hitmaps
+    for (auto& hm : m_hitmaps) {
       try {
-        p.clear();
-        prop.propagate(p, hm.first);
         const hector::TwoVector pos(p.stateVectorAt(hm.first).position() - offset);
-        hm.second->Fill(pos.x(), pos.y());
-      } catch (hector::Exception& e) {
-        continue;
+        hm.second->Fill(pos.x() * 1.e3, pos.y() * 1.e3);  // (in mm, as the histograms)
+      } catch (hector::Exception&) {
+        continue;  // the particle did not reach this position
       }
     }
   }
+  if (num_out_of_range > 0)
+    H_WARNING << num_out_of_range << " particles are outside the histogram window (|x| < " << half_range_x
+              << " mm, |y| < " << half_range_y << " mm): consider the --range-x/--range-y options.";
   H_INFO.log([&](auto& log) {
     log << Form("%.1f%% of particles (%d/%d) stopped before s = %.2f",
                 100. * num_stopped / num_particles,
@@ -128,7 +139,7 @@ int main(int argc, char* argv[]) {
   {
     hector::root::Canvas c("hitmap", top_label.c_str());
     hitmap.Draw("colz");
-    c.Prettify(&hitmap);
+    c.Prettify(&hitmap);  // (also reserves the space for the palette)
 
     hector::root::Canvas::PaveText(
         0.01,

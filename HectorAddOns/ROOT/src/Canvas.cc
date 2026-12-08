@@ -17,6 +17,8 @@
  */
 
 #include <TAxis.h>
+#include <TH1.h>
+#include <TVirtualPad.h>
 #include <TString.h>
 
 #include <algorithm>

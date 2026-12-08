@@ -51,7 +51,7 @@ int main(int argc, char* argv[]) {
   double xi;
   double scale_x, scale_y;
   unsigned int num_particles;
-  bool show_paths = false, dipoles_enable, kickers_enable, draw_monitors = false, dump_beamlines;
+  bool show_paths = false, dipoles_enable, kickers_enable, draw_monitors = false, dump_beamlines, draw_apertures;
 
   hector::ArgsParser(
       argc,
@@ -73,6 +73,10 @@ int main(int argc, char* argv[]) {
        {"simulate-kickers", "Simulate the kickers effects?", false, &kickers_enable},
        {"meas-files", "list of measurements files", vector<string>{}, &meas_filenames, 'm'},
        {"draw-monitors", "show monitors output", false, &draw_monitors},
+       {"draw-apertures",
+        "show the apertures extension, and where the particles are stopped by them",
+        true,
+        &draw_apertures},
        {"colours", "beam colours", vector<int>{kBlue + 1, kRed + 1}, &colours},
        {"dump-beamlines", "dump beamlines in terminal", false, &dump_beamlines, 'd'}});
 
@@ -210,8 +214,6 @@ int main(int argc, char* argv[]) {
     c.SetWindowSize(800, 800);
     //c.SetGrayscale();
 
-    const bool draw_apertures = true;
-
     TGraph gr_bpm_meas_x[5], gr_rp_meas_x[5];
     unsigned short ifn = 0;
     for (const auto& fn : meas_filenames) {
@@ -277,8 +279,21 @@ int main(int argc, char* argv[]) {
       c.Prettify(mg[i]->GetHistogram());
 
       unsigned short j = 0;
-      for (const auto& prop : propagators)
-        drawBeamline(plt.axis, prop.beamline(), j++, ip_name.c_str(), plt.scale, 0., max_s, draw_apertures);
+      for (const auto& prop : propagators) {
+        hector::root::drawBeamline(
+            plt.axis, prop.beamline(), j, ip_name.c_str(), plt.scale, 0., max_s, draw_apertures, colours.at(j));
+        if (draw_apertures) {  // end points of the trajectories of the particles stopped by an aperture
+          auto& gr_stop = (plt.axis == 'x') ? gr_stop_x.at(j) : gr_stop_y.at(j);
+          if (gr_stop.GetN() > 0) {
+            auto* markers = static_cast<TGraph*>(gr_stop.Clone());
+            markers->SetMarkerStyle(kFullCircle);
+            markers->SetMarkerSize(0.4);
+            markers->SetMarkerColorAlpha(colours.at(j), 0.5);
+            markers->Draw("p same");
+          }
+        }
+        ++j;
+      }
 
       if (i == 0)
         for (unsigned short j = 0; j < meas_filenames.size(); ++j) {
@@ -319,7 +334,7 @@ int main(int argc, char* argv[]) {
   }
   {  // draw the legend
     hector::root::Canvas c("beamline_legend", "", false, false);
-    elementsLegend leg;
+    hector::root::ElementsLegend leg;
     gStyle->SetOptStat(0);
     for (const auto& prop : propagators)
       leg.feedBeamline(prop.beamline());
