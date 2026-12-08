@@ -50,6 +50,9 @@ namespace hector {
   std::string colourise(const std::string& str, Colour col, Modifier mod);
   /// Current human-readable date and time
   std::string now(const std::string& fmt = "%Y-%d-%m %H:%M:%S");
+  /// Replace the first occurrence of a text
+  std::string replaced(std::string text, const std::string& from, const std::string& to);
+  std::string readFile(const std::string& path);  ///< Read a file into a buffer
 }  // namespace hector
 
 #endif

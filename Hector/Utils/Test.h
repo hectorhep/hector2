@@ -19,11 +19,6 @@
 #ifndef Hector_Utils_Test_h
 #define Hector_Utils_Test_h
 
-#include <cmath>
-#include <cstdlib>
-#include <iostream>
-#include <sstream>
-
 #include "Hector/Exception.h"
 
 /// Minimal unit-testing helpers: each check is counted, and H_TEST_SUMMARY() gives the process exit code
@@ -38,34 +33,17 @@
 /// }
 /// \endcode
 namespace hector::test {
-  inline bool debug = false;            ///< Also print the checks that passed?
-  inline double precision = 1.e-6;      ///< Absolute tolerance of H_TEST_EQUIV
-  inline double failure_tolerance = 0.; ///< Fraction of failing checks to tolerate
-  inline unsigned int num_total = 0;    ///< Number of checks run so far
-  inline unsigned int num_passed = 0;   ///< Number of checks that passed
-  inline bool summary_reached = false;  ///< Was the summary reached before the end of the program?
+  inline bool debug = false;             ///< Also print the checks that passed?
+  inline double precision = 1.e-6;       ///< Absolute tolerance of H_TEST_EQUIV
+  inline double failure_tolerance = 0.;  ///< Fraction of failing checks to tolerate
+  inline unsigned int num_total = 0;     ///< Number of checks run so far
+  inline unsigned int num_passed = 0;    ///< Number of checks that passed
+  inline bool summary_reached = false;   ///< Was the summary reached before the end of the program?
 
   /// Register the outcome of a check
-  inline void record(bool passed, const std::string& name, const std::string& info = "") {
-    ++num_total;
-    if (passed) {
-      ++num_passed;
-      if (debug)
-        std::cout << "\033[32;1mPassed\033[0m: " << name << std::endl;
-    } else
-      std::cerr << "\033[31;1mFAILED\033[0m: " << name << (info.empty() ? "" : " (" + info + ")") << std::endl;
-  }
-
+  void record(bool passed, const std::string& name, const std::string& info = "");
   /// Print the summary of the tests, and return the exit code: 0 if the failures are within the tolerance
-  inline int summary() {
-    summary_reached = true;
-    const unsigned int num_failed = num_total - num_passed;
-    const bool ok = num_failed <= failure_tolerance * num_total;
-    std::cout << (ok ? "\033[32;1m" : "\033[31;1m") << num_passed << " out of " << num_total << " tests passed."
-              << "\033[0m" << std::endl;
-    return ok ? 0 : (num_failed ? static_cast<int>(num_failed) : 1);
-  }
-
+  int summary();
   /// Run a function which is expected to throw an hector::Exception (logging being silenced)
   template <typename F>
   bool raises(F&& f) {
@@ -82,34 +60,33 @@ namespace hector::test {
   }
 
   /// Make sure the program does not exit (e.g. through a stray exit() or an uncaught exception) before the summary
-  inline void exit_guard() {
-    std::atexit([] {
-      if (!summary_reached) {
-        std::cerr << "Program terminated before the tests summary was reached! Failing." << std::endl;
-        std::_Exit(1);
-      }
-    });
-  }
+  void exit_guard();
+  /// Write a temporary file, which is removed when the object goes out of scope
+  struct TempFile {
+    explicit TempFile(const std::string& content, const std::string& name);
+    ~TempFile();
+    std::string path;
+  };
 }  // namespace hector::test
 
 /// Check that a condition is true
 #define H_TEST(cond, name) hector::test::record((cond), (name), "condition: " #cond)
 /// Check that two values are equal
-#define H_TEST_EQUAL(a, b, name)                                                                  \
-  {                                                                                               \
-    const auto h_a = (a);                                                                         \
-    const auto h_b = (b);                                                                         \
-    std::ostringstream h_os;                                                                      \
-    h_os << h_a << " != " << h_b;                                                                 \
-    hector::test::record(h_a == h_b, (name), h_os.str());                                         \
+#define H_TEST_EQUAL(a, b, name)                          \
+  {                                                       \
+    const auto h_a = (a);                                 \
+    const auto h_b = (b);                                 \
+    std::ostringstream h_os;                              \
+    h_os << h_a << " != " << h_b;                         \
+    hector::test::record(h_a == h_b, (name), h_os.str()); \
   }
 /// Check that two numbers are equal, up to hector::test::precision
-#define H_TEST_EQUIV(a, b, name)                                                                  \
-  {                                                                                               \
-    const double h_a = (a), h_b = (b);                                                            \
-    std::ostringstream h_os;                                                                      \
-    h_os << h_a << " != " << h_b << " (precision: " << hector::test::precision << ")";           \
-    hector::test::record(std::fabs(h_a - h_b) <= hector::test::precision, (name), h_os.str());   \
+#define H_TEST_EQUIV(a, b, name)                                                               \
+  {                                                                                            \
+    const double h_a = (a), h_b = (b);                                                         \
+    std::ostringstream h_os;                                                                   \
+    h_os << h_a << " != " << h_b << " (precision: " << hector::test::precision << ")";         \
+    hector::test::record(std::fabs(h_a - h_b) <= hector::test::precision, (name), h_os.str()); \
   }
 /// Check that a function (callable without arguments) throws an hector::Exception
 #define H_TEST_EXCEPT(seq, name) hector::test::record(hector::test::raises(seq), (name), "no exception raised")

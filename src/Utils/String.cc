@@ -18,7 +18,9 @@
 
 #include <algorithm>
 #include <cstdarg>  // For va_start, etc.
+#include <fstream>
 #include <locale>
+#include <sstream>
 
 #include "Hector/Utils/String.h"
 
@@ -100,5 +102,19 @@ namespace hector {
     char out_str[50];
     strftime(out_str, 50, fmt.c_str(), &tm);
     return std::string(out_str);
+  }
+
+  std::string replaced(std::string text, const std::string& from, const std::string& to) {
+    const auto pos = text.find(from);
+    if (pos != std::string::npos)
+      text.replace(pos, from.size(), to);
+    return text;
+  }
+
+  std::string readFile(const std::string& path) {
+    std::ifstream in(path);
+    std::ostringstream os;
+    os << in.rdbuf();
+    return os.str();
   }
 }  // namespace hector
