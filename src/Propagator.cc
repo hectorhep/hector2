@@ -142,7 +142,7 @@ Particle::Position Propagator::propagateThrough(const Particle::Position& ini_po
         elem->matrix(ctx, eloss, ini_pos.stateVector().m(), qp) * (ini_pos.stateVector().vector() - shift_in.vector()) +
         shift_out.vector();
 
-    if (Exception::loggingThreshold() >= ExceptionType::debug)
+    if (Exception::loggingThreshold() <= ExceptionType::debug)
       H_DEBUG << "Propagating particle of mass " << ini_pos.stateVector().m() << " GeV"
               << " and state vector at s = " << ini_pos.s() << " m:" << ini_pos.stateVector().vector().transpose()
               << "\t"

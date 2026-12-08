@@ -114,7 +114,7 @@ void HBL::parse(const std::string& filename) {
   HBLElement el;
   element::ElementPtr elem;
   while (file.read(reinterpret_cast<char*>(&el), sizeof(HBLElement))) {
-    if (Exception::loggingThreshold() > ExceptionType::warning)
+    if (Exception::loggingThreshold() <= ExceptionType::info)
       H_INFO << "Retrieved a " << (element::Type)el.element_type << " element\n\t"
              << "with name " << el.element_name << "\n\tat s=" << el.element_s << " m\n\t"
              << "with length=" << el.element_length << " m (magnetic strength=" << el.element_magnetic_strength << ").";
