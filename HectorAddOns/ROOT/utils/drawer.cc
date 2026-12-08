@@ -51,7 +51,7 @@ int main(int argc, char* argv[]) {
   double xi;
   double scale_x, scale_y;
   unsigned int num_particles;
-  bool show_paths = false, dipoles_enable, kickers_enable, draw_monitors = false, dump_beamlines, draw_apertures;
+  bool show_paths = false, dipoles_enable, kickers_enable, sextupoles_enable, draw_monitors = false, dump_beamlines, draw_apertures;
 
   hector::ArgsParser(
       argc,
@@ -71,6 +71,7 @@ int main(int argc, char* argv[]) {
        {"show-paths", "show individual particle paths", false, &show_paths},
        {"simulate-dipoles", "Simulate the dipole effects?", true, &dipoles_enable},
        {"simulate-kickers", "Simulate the kickers effects?", false, &kickers_enable},
+       {"simulate-sextupoles", "Simulate the sextupoles effects (thin-lens kicks)?", false, &sextupoles_enable},
        {"meas-files", "list of measurements files", vector<string>{}, &meas_filenames, 'm'},
        {"draw-monitors", "show monitors output", false, &draw_monitors},
        {"draw-apertures",
@@ -89,6 +90,7 @@ int main(int argc, char* argv[]) {
   hector::LatticeContext ctx;
   ctx.model.kickers = kickers_enable;
   ctx.model.dipoles = dipoles_enable;
+  ctx.model.sextupoles = sextupoles_enable;
 
   //--- define the propagator objects
   vector<hector::Propagator> propagators;
