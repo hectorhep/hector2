@@ -138,9 +138,18 @@ Particle::Position Propagator::propagateThrough(const Particle::Position& ini_po
     const double e_ref = (ctx.model.relative_energy && ctx.model.energy_deviation) ? ctx.reference.energy : 0.;
     const StateVector shift_in(offset, tilt, e_ref, 0.);
     const StateVector shift_out(offset + elem->length() * tilt, tilt, e_ref, 0.);
-    Vector prop =
-        elem->matrix(ctx, eloss, ini_pos.stateVector().m(), qp) * (ini_pos.stateVector().vector() - shift_in.vector()) +
-        shift_out.vector();
+    Vector prop;
+    if (elem->hasKick()) {  // non-linear (drift-like) element: first half-drift, thin-lens kick, second half-drift
+      const double mass = ini_pos.stateVector().m();
+      Vector rel = ini_pos.stateVector().vector() - shift_in.vector();
+      const Matrix half = element::driftMatrix(0.5 * elem->length());
+      rel = half * rel;
+      elem->kick(rel, ctx, eloss, mass, qp);
+      prop = half * rel + shift_out.vector();
+    } else
+      prop = elem->matrix(ctx, eloss, ini_pos.stateVector().m(), qp) *
+                 (ini_pos.stateVector().vector() - shift_in.vector()) +
+             shift_out.vector();
 
     if (Exception::loggingThreshold() <= ExceptionType::debug)
       H_DEBUG << "Propagating particle of mass " << ini_pos.stateVector().m() << " GeV"

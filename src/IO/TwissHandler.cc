@@ -84,6 +84,7 @@ Twiss::Twiss(std::string filename,
     H_WARNING << "Reference charge changed to " << ctx.reference.charge << " e to match Twiss optics parameters.";
   }
   ctx.reference.validate();
+  sextupoles_ = ctx.model.sextupoles;
   raw_beamline_->setContext(ctx);
 
   parseElementsFields();
@@ -376,6 +377,13 @@ element::ElementPtr Twiss::parseElement(const ValuesCollection& values) {
         const double k1l = elem_map_floats.get("k1l");
         module = k1l > 0 ? "hquadrupole" : "vquadrupole";
         strength = -k1l / length;
+      } break;
+      case element::aSextupole: {
+        const double k2l = elem_map_floats.get("k2l");
+        if (!sextupoles_ || k2l == 0. || length <= 0.)  // not simulated, no effect or thin (not supported): drift
+          return elem;
+        module = "sextupole";
+        strength = k2l / length;
       } break;
       case element::aRectangularDipole:
       case element::aSectorDipole: {

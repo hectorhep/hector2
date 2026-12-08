@@ -98,6 +98,7 @@ namespace hector::io {
     element::ElementPtr interaction_point_;
 
     std::string ip_name_;
+    bool sextupoles_{false};  ///< Build the sextupoles (as thin-lens kicks)?
     float min_s_;
 
     static std::regex rgx_typ_, rgx_hdr_, rgx_elm_hdr_;

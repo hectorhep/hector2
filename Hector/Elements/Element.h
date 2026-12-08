@@ -61,6 +61,17 @@ namespace hector::element {
     /// \param[in] qp Particle charge (e), the reference one if null
     virtual Matrix matrix(const LatticeContext& ctx, double eloss, double mp = -1., int qp = 0) const = 0;
 
+    /// Does the element apply a non-linear kick (on top of its transfer matrix)?
+    /// \note If so, the element is propagated as a drift of half its length, then the kick, then another half-drift
+    virtual bool hasKick() const { return false; }
+    /// Apply the non-linear kick to a state vector, expressed with respect to the element reference orbit
+    /// \param[inout] state State vector (relative to the element position and tilt)
+    /// \param[in] ctx Lattice context (reference particle, transport model)
+    /// \param[in] eloss Particle energy loss in the element (GeV)
+    /// \param[in] mp Particle mass (GeV), the reference one if negative
+    /// \param[in] qp Particle charge (e), the reference one if null
+    virtual void kick(Vector& state, const LatticeContext& ctx, double eloss, double mp = -1., int qp = 0) const {}
+
     void setName(const std::string& name) { name_ = name; }  ///< Set the name of the element
     const std::string name() const { return name_; }         ///< Element name
     void setType(const Type& type) { type_ = type; }         ///< Set the element type

@@ -44,6 +44,10 @@ namespace hector {
     bool energy_deviation{false};
     bool dipoles{true};   ///< Are the dipoles bending?
     bool kickers{false};  ///< Are the kickers acting?
+    /// Are the sextupoles of the lattice simulated (as thin-lens kicks)?
+    /// \note Only used when parsing a lattice; the effect is relevant for coordinates relative to the reference orbit
+    ///       (energy_deviation), as sextupoles act on the particle offset wrt the orbit.
+    bool sextupoles{false};
   };
 
   /// All that elements need to know about the lattice they belong to

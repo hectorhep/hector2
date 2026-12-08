@@ -281,7 +281,8 @@ PYBIND11_MODULE(pyhector, m) {
       .def_readwrite("relativeEnergy", &hector::TransportModel::relative_energy)
       .def_readwrite("energyDeviation", &hector::TransportModel::energy_deviation)
       .def_readwrite("dipoles", &hector::TransportModel::dipoles)
-      .def_readwrite("kickers", &hector::TransportModel::kickers);
+      .def_readwrite("kickers", &hector::TransportModel::kickers)
+      .def_readwrite("sextupoles", &hector::TransportModel::sextupoles);
   py::class_<hector::LatticeContext>(m, "LatticeContext", "Reference particle and transport model")
       .def(py::init<>())
       .def_readwrite("reference", &hector::LatticeContext::reference)
