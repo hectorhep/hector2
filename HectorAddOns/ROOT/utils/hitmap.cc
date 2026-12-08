@@ -38,7 +38,7 @@ int main(int argc, char* argv[]) {
   double crossing_angle_x, crossing_angle_y;
   double hitmaps_dist = -1.;
   double beam_angular_divergence_ip, beam_lateral_width_ip, particles_energy;
-  double half_range_x, half_range_y;
+  double half_range_x, half_range_y, centre_x, centre_y;
   double s_pos;
   bool reference_orbit;
 
@@ -65,7 +65,9 @@ int main(int argc, char* argv[]) {
        {"reference-orbit",
         "coordinates relative to the reference orbit (instead of a fixed straight frame)",
         false,
-        &reference_orbit}});
+        &reference_orbit},
+       {"centre-x", "horizontal centre of the hitmaps (mm, default: mean hit position)", std::nan(""), &centre_x},
+       {"centre-y", "vertical centre of the hitmaps (mm, default: mean hit position)", std::nan(""), &centre_y}});
   hector::LatticeContext ctx;
   ctx.model.energy_deviation = reference_orbit;
   hector::io::Twiss parser(twiss_filename, interaction_point, s_pos, 0., ctx);
@@ -80,15 +82,13 @@ int main(int argc, char* argv[]) {
 
   if (particles_energy <= 0.)  // by default, particles carry the energy of the lattice reference particle
     particles_energy = parser.context().reference.energy;
-  TH2D hitmap("hitmap", "x (mm)@@y (mm)", 200, -half_range_x, half_range_x, 200, -half_range_y, half_range_y);
-  map<float, TH2D*> m_hitmaps;
-  if (hitmaps_dist > 0.) {
-    double s = 0.;
-    while (s <= s_pos) {
-      m_hitmaps[s] = dynamic_cast<TH2D*>(hitmap.Clone(Form("hitmap_s%.3f", s)));
-      s += hitmaps_dist;
-    }
-  }
+  // hits are stored first, as the plotting window is centred on the beam (which is displaced by the crossing angle)
+  using Hits = vector<hector::TwoVector>;  // (in mm)
+  Hits hits;
+  map<float, Hits> m_hits;
+  if (hitmaps_dist > 0.)
+    for (double s = 0.; s <= s_pos; s += hitmaps_dist)
+      m_hits[s] = Hits{};
 
   using namespace hector::beam;
   GunGenerator gun(*parser.beamline(),
@@ -99,7 +99,7 @@ int main(int argc, char* argv[]) {
                     .energy = Fixed{particles_energy}});
   H_INFO << gun.parameters();
 
-  unsigned int num_stopped = 0, num_out_of_range = 0;
+  unsigned int num_stopped = 0;
   map<const hector::element::ElementPtr, unsigned short> stopped_at;
   const size_t progress_step = std::max<size_t>(1, num_particles / 10);
   for (size_t i = 0; i < num_particles; ++i) {
@@ -110,26 +110,54 @@ int main(int argc, char* argv[]) {
     try {  // propagation through the beamline
       prop.propagate(p, s_pos);
       const hector::TwoVector pos(p.stateVectorAt(s_pos).position() - offset);
-      hitmap.Fill(pos.x() * 1.e3, pos.y() * 1.e3);
-      if (std::fabs(pos.x() * 1.e3) >= half_range_x || std::fabs(pos.y() * 1.e3) >= half_range_y)
-        ++num_out_of_range;
+      hits.emplace_back(pos.x() * 1.e3, pos.y() * 1.e3);
     } catch (hector::ParticleStoppedException& pse) {
       stopped_at[pse.stoppingElement()]++;
       num_stopped++;
     }
     // the trajectory already computed (up to the stopping point, if any) is used for all intermediate hitmaps
-    for (auto& hm : m_hitmaps) {
+    for (auto& hm : m_hits) {
       try {
         const hector::TwoVector pos(p.stateVectorAt(hm.first).position() - offset);
-        hm.second->Fill(pos.x() * 1.e3, pos.y() * 1.e3);  // (in mm, as the histograms)
+        hm.second.emplace_back(pos.x() * 1.e3, pos.y() * 1.e3);  // (in mm, as the histograms)
       } catch (hector::Exception&) {
         continue;  // the particle did not reach this position
       }
     }
   }
-  if (num_out_of_range > 0)
-    H_WARNING << num_out_of_range << " particles are outside the histogram window (|x| < " << half_range_x
-              << " mm, |y| < " << half_range_y << " mm): consider the --range-x/--range-y options.";
+  // histograms centred on the mean hit position (unless specified), to follow the beam displacement
+  auto build_hitmap = [&](const string& name, const Hits& pts) {
+    double mean_x = 0., mean_y = 0.;
+    for (const auto& pt : pts) {
+      mean_x += pt.x() / pts.size();
+      mean_y += pt.y() / pts.size();
+    }
+    const double cx = std::isnan(centre_x) ? mean_x : centre_x, cy = std::isnan(centre_y) ? mean_y : centre_y;
+    auto* hm = new TH2D(name.c_str(),
+                        "x (mm)@@y (mm)",
+                        200,
+                        cx - half_range_x,
+                        cx + half_range_x,
+                        200,
+                        cy - half_range_y,
+                        cy + half_range_y);
+    unsigned int num_outside = 0;
+    for (const auto& pt : pts) {
+      hm->Fill(pt.x(), pt.y());
+      if (std::fabs(pt.x() - cx) >= half_range_x || std::fabs(pt.y() - cy) >= half_range_y)
+        ++num_outside;
+    }
+    if (num_outside > 0)
+      H_WARNING << num_outside << " particles are outside the window of " << name << " (centre: (" << cx << ", " << cy
+                << ") mm, half-ranges: (" << half_range_x << ", " << half_range_y
+                << ") mm): consider the --range-x/--range-y options.";
+    return hm;
+  };
+  auto* hitmap_ptr = build_hitmap("hitmap", hits);
+  auto& hitmap = *hitmap_ptr;
+  map<float, TH2D*> m_hitmaps;
+  for (const auto& hm : m_hits)
+    m_hitmaps[hm.first] = build_hitmap(Form("hitmap_s%.3f", hm.first), hm.second);
   H_INFO.log([&](auto& log) {
     log << Form("%.1f%% of particles (%d/%d) stopped before s = %.2f",
                 100. * num_stopped / num_particles,
