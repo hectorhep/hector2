@@ -446,7 +446,7 @@ element::ElementPtr Twiss::parseElement(const ValuesCollection& values) {
           aper_module = "rect-elliptic";
           shape = {aper_1, aper_2, elem_map_floats.get("aper_3"), elem_map_floats.get("aper_4")};
           break;
-        case aperture::aRectCircularAperture:
+        case aperture::aRectCircularAperture:  // "lhcscreen"
           aper_module = "rect-circular";
           shape = {aper_1, aper_2, elem_map_floats.get("aper_3")};
           break;

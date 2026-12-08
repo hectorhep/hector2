@@ -33,7 +33,8 @@ namespace hector {
       aRectEllipticAperture,
       aRectCircularAperture,
       aRaceTrackAperture,
-      anOctagonalAperture
+      anOctagonalAperture,
+      aPolygonAperture
     };
   }  // namespace aperture
   /// Human-readable printout of an aperture type

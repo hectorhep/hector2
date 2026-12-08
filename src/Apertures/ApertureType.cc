@@ -47,6 +47,9 @@ namespace hector {
       case aperture::anOctagonalAperture:
         os << "octagonal";
         break;
+      case aperture::aPolygonAperture:
+        os << "polygon";
+        break;
     }
     return os;
   }

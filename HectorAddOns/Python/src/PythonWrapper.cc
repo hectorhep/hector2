@@ -469,7 +469,8 @@ PYBIND11_MODULE(pyhector, m) {
       .value("rectElliptic", hector::aperture::Type::aRectEllipticAperture)
       .value("rectCircular", hector::aperture::Type::aRectCircularAperture)
       .value("raceTrack", hector::aperture::Type::aRaceTrackAperture)
-      .value("octagonal", hector::aperture::Type::anOctagonalAperture);
+      .value("octagonal", hector::aperture::Type::anOctagonalAperture)
+      .value("polygon", hector::aperture::Type::aPolygonAperture);
 
   py::class_<hector::aperture::Aperture, hector::aperture::AperturePtr>(
       m, "Aperture", "A beamline element aperture (built with buildAperture)")

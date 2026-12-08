@@ -30,7 +30,8 @@ namespace hector {
   /// AperturesFactory::get().build("elliptic", {0.05, 0.03}, TwoVector(0.001, 0.));
   /// \endcode
   /// Registered modules and their parameters: "circular" (radius), "elliptic" (a, b half-axes), "rectangular"
-  /// (a, b half-sizes), "rect-elliptic" (rectangle a, b, ellipse c, d), "rect-circular" (rectangle a, b, circle c)
+  /// (a, b half-sizes), "rect-elliptic" (rectangle a, b, ellipse c, d), "rect-circular" (rectangle a, b, circle c),
+  /// "racetrack" (rounded rectangle: corner centres a, b, corner radius r), "polygon" (x0, y0, x1, y1, ...)
   typedef ModulesFactory<aperture::Aperture, const std::vector<double>&, const TwoVector&> AperturesFactory;
   extern template class ModulesFactory<aperture::Aperture, const std::vector<double>&, const TwoVector&>;  // instantiated once, in the library
 

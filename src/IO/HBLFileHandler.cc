@@ -75,6 +75,8 @@ namespace {
         return "rect-elliptic";
       case hector::aperture::aRectCircularAperture:
         return "rect-circular";
+      case hector::aperture::aRaceTrackAperture:
+        return "racetrack";
       default:
         throw H_ERROR << "Invalid aperture type: " << (int)type << ".";
     }
@@ -127,7 +129,8 @@ void HBL::parse(const std::string& filename) {
       std::vector<double> shape{el.aperture_p1};
       if (type != aperture::aCircularAperture)
         shape.emplace_back(el.aperture_p2);
-      if (type == aperture::aRectEllipticAperture || type == aperture::aRectCircularAperture)
+      if (type == aperture::aRectEllipticAperture || type == aperture::aRectCircularAperture ||
+          type == aperture::aRaceTrackAperture)
         shape.emplace_back(el.aperture_p3);
       if (type == aperture::aRectEllipticAperture)
         shape.emplace_back(el.aperture_p4);
@@ -173,6 +176,8 @@ void HBL::write(const Beamline* beamline, const std::string& filename) {
       el.element_length = elem->length();
       el.element_magnetic_strength = elem->magneticStrength();
       if (elem->aperture()) {
+        if (elem->aperture()->type() == aperture::aPolygonAperture)
+          throw H_ERROR << "Polygon apertures (element \"" << elem->name() << "\") cannot be stored in a binary lattice file.";
         el.aperture_type = elem->aperture()->type();
         if (elem->aperture()->parameters().size() > 0)
           el.aperture_p1 = elem->aperture()->p(0);
