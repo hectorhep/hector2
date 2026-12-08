@@ -23,7 +23,7 @@
 #include <sstream>
 #include <vector>
 
-#include "HectorAddOns/ROOT/Canvas.h"
+#include "HectorROOT/Canvas.h"
 
 using namespace hector::root;
 

@@ -24,7 +24,7 @@
 #include <TGraph.h>
 #include <TMultiGraph.h>
 
-#include "HectorAddOns/ROOT/Canvas.h"
+#include "HectorROOT/Canvas.h"
 
 int main() {
   const float x_min = -0.5, x_max = 0.5, y_min = -0.5, y_max = 0.5;

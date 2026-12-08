@@ -24,7 +24,7 @@
 #include <TLatex.h>
 #include <TMultiGraph.h>
 
-#include "HectorAddOns/ROOT/Canvas.h"
+#include "HectorROOT/Canvas.h"
 
 using namespace std;
 

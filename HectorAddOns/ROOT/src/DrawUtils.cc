@@ -1,6 +1,6 @@
 /*
  *  Hector: a beamline propagation tool
- *  Copyright (C) 2016-2023  Laurent Forthomme
+ *  Copyright (C) 2016-2026  Laurent Forthomme
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -16,13 +16,13 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <Hector/Beamline.h>
 #include <TArrow.h>
 #include <TGraph.h>
 #include <TLatex.h>
 #include <TMarker.h>
 
-#include "Hector/Beamline.h"
-#include "HectorAddOns/ROOT/DrawUtils.h"
+#include "HectorROOT/DrawUtils.h"
 
 void fillElementStyle(const hector::element::ElementPtr& elem, Color_t& col, Style_t& style) {
   col = kWhite;

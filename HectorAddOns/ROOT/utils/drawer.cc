@@ -32,8 +32,8 @@
 
 #include <iostream>
 
-#include "HectorAddOns/ROOT/Canvas.h"
-#include "HectorAddOns/ROOT/DrawUtils.h"
+#include "HectorROOT/Canvas.h"
+#include "HectorROOT/DrawUtils.h"
 
 using namespace std;
 

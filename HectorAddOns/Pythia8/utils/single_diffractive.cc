@@ -27,8 +27,8 @@
 #include <THStack.h>
 #include <TStyle.h>
 
-#include "HectorAddOns/Pythia8/Pythia8Generator.h"
-#include "HectorAddOns/ROOT/Canvas.h"
+#include "HectorPythia8/Pythia8Generator.h"
+#include "HectorROOT/Canvas.h"
 
 using namespace std;
 
