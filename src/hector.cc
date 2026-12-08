@@ -46,6 +46,7 @@ int main(int argc, char* argv[]) {
                      });
 
   hector::io::Twiss parser(twiss_file.c_str(), ip.c_str(), max_s, min_s);
+  parser.beamline()->checkReferenceFrame(max_s);
   const auto& ref = parser.context().reference;  // reference particle of the optics (Twiss file header)
   parser.printInfo();
   H_INFO.log([&](auto& log) {

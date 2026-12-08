@@ -65,6 +65,13 @@ namespace hector {
     const TransportModel& model() const { return context_.model; }          ///< Choices made for the lattice transport
     void setModel(const TransportModel& model) { context_.model = model; }  /// Set choices made for lattice transport
 
+    /// Check that the propagation in the coordinates frame of the lattice is reliable up to a given s-position
+    /// \param[in] s_max Maximal longitudinal position of the propagation (m)
+    /// \return false (and a warning is raised) if the coordinates are not relative to the reference orbit
+    ///         (TransportModel::energy_deviation) while sector dipoles, i.e. a curved reference orbit, are found
+    ///         before s_max: the elements are not aligned along the curved orbit, thus positions are meaningless there.
+    bool checkReferenceFrame(double s_max) const;
+
     /// Are the overlapping elements split when added (true), or do they raise an error (false)?
     bool correctOverlaps() const { return correct_overlaps_; }
     /// Set whether the overlapping elements are split when added, or raise an error

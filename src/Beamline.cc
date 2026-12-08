@@ -44,6 +44,20 @@ Beamline::Beamline(double length, const element::ElementPtr& ip)
     : max_length_(length + 5.),  // artificially increase the size to include next elements
       ip_(ip) {}
 
+bool Beamline::checkReferenceFrame(double s_max) const {
+  if (context_.model.energy_deviation)
+    return true;
+  for (const auto& elem : elements_)
+    if (elem->type() == element::aSectorDipole && elem->s() < s_max) {
+      H_WARNING << "The coordinates are defined in a straight frame, but the sector dipole \"" << elem->name()
+                << "\" (s = " << elem->s() << " m) lies before s = " << s_max << " m.\n\t"
+                << "Positions beyond are not reliable: use coordinates relative to the reference orbit "
+                << "(TransportModel::energy_deviation, \"--reference-orbit\" in the utilities).";
+      return false;
+    }
+  return true;
+}
+
 Beamline::~Beamline() {
   clear();
   markers_.clear();

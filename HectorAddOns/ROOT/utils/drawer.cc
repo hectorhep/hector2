@@ -108,6 +108,7 @@ int main(int argc, char* argv[]) {
       continue;
     const hector::io::Twiss parser(fn, ip_name, max_s, 0., ctx);
     ctx = parser.context();  // reference particle of the Twiss file header (the last one is retained)
+    parser.beamline()->checkReferenceFrame(max_s);
     //parser.beamline()->offsetElementsAfter( 120., hector::TwoVector( 0.097, 0. ) );
     //parser.beamline()->offsetElementsAfter( 120., hector::TwoVector( +0.097, 0. ) );
     //parser.printInfo();
