@@ -34,17 +34,6 @@ endif()
 
 include_directories(${EIGEN3_INCLUDE_DIR})
 
-#----- Pythia 8 for physics samples generation and/or LHE files parsing
-
-if(LXPLUS)
-  set(BASE_DIR "/afs/cern.ch/sw/lcg/external")
-  set(PYTHIA8_DIR "${BASE_DIR}/MCGenerators_lcgcmt67c/pythia8/230/x86_64-slc6-gcc48-opt/")
-endif()
-set(PYTHIA8_DIRS $ENV{PYTHIA8_DIR} ${PYTHIA8_DIR} /usr /opt/pythia8)
-find_library(PYTHIA8 pythia8 HINTS ${PYTHIA8_DIRS} PATH_SUFFIXES lib)
-find_path(PYTHIA8_INCLUDE NAMES Pythia8/Pythia.h HINTS ${PYTHIA8_DIRS} PATH_SUFFIXES include include/Pythia8 include/pythia8)
-find_library(LHAPDF LHAPDF)
-
 #----- HepMC for I/O
 
 find_library(HEPMC_LIB HepMC)
