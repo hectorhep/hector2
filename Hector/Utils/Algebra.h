@@ -24,16 +24,16 @@
 
 namespace hector {
   /// A generic N-dimensional matrix
-  typedef Eigen::MatrixXf Matrix;
+  typedef Eigen::Matrix<float, 6, 6> Matrix;
   /// A generic N-dimensional diagonal matrix
-  typedef Eigen::MatrixXf DiagonalMatrix;
+  typedef Eigen::Matrix<float, 6, 6> DiagonalMatrix;
 
   /// N-dimensional vector of double-precision floats
-  class Vector : public Eigen::VectorXf {
+  class Vector : public Eigen::Matrix<float, 6, 1> {
   public:
-    using Eigen::VectorXf::VectorXf;
+    using Eigen::Matrix<float, 6, 1>::Matrix;
     /// Build a N-vector from its N-dimensional coordinates
-    explicit Vector(const std::initializer_list<double>& vec) : Eigen::VectorXf(vec.size()) {
+    explicit Vector(const std::initializer_list<double>& vec) {
       unsigned short i = 0;
       for (const auto& c : vec)
         operator()(i++) = c;
