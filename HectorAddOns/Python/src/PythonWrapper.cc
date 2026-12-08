@@ -364,101 +364,128 @@ PYBIND11_MODULE(pyhector, m) {
 
   //----- RANDOM DISTRIBUTIONS AND BEAM PRODUCERS
 
-  py::class_<hector::beam::Distribution>(m, "Distribution", "A random distribution")
-      .def(
-          "sample",
-          [](const hector::beam::Distribution& dist, size_t num, std::uint64_t seed) {
-            hector::beam::Generator gen(seed);
-            std::vector<double> out;
-            out.reserve(num);
-            for (size_t i = 0; i < num; ++i)
-              out.emplace_back(dist.sample(gen));
-            return out;
-          },
-          "num"_a = 1,
-          "seed"_a = 1,
-          "Draw random values");
-  py::class_<hector::beam::Fixed, hector::beam::Distribution>(m, "Fixed", "A constant value")
-      .def(py::init<double>(), "value"_a);
-  py::class_<hector::beam::Uniform, hector::beam::Distribution>(m, "Uniform", "A flat distribution")
-      .def(py::init<double, double>(), "min"_a, "max"_a);
-  py::class_<hector::beam::Gaussian, hector::beam::Distribution>(m, "Gaussian", "A gaussian distribution")
-      .def(py::init<double, double>(), "mean"_a, "sigma"_a);
-  py::class_<hector::beam::PowerLaw, hector::beam::Distribution>(
-      m, "PowerLaw", "A power law x^-alpha between two limits")
-      .def(py::init<double, double, double>(), "alpha"_a, "min"_a, "max"_a);
-  py::class_<hector::beam::Histogram, hector::beam::Distribution>(m, "Histogram", "A binned distribution")
-      .def(py::init<const std::vector<double>&, const std::vector<double>&>(), "edges"_a, "weights"_a);
+  // distributions are plain values (a variant on the C++ side): each of them can draw random values by itself
+  const auto sample_values = [](const hector::beam::Distribution& dist, size_t num, std::uint64_t seed) {
+    hector::beam::Generator gen(seed);
+    std::vector<double> out;
+    out.reserve(num);
+    for (size_t i = 0; i < num; ++i)
+      out.emplace_back(hector::beam::sample(dist, gen, i));
+    return out;
+  };
+  const auto checked = [](auto dist) {  // distributions with invalid parameters cannot be built
+    hector::beam::validate(hector::beam::Distribution(dist));
+    return dist;
+  };
+  const auto bind_sampling = [&](auto& cls) {
+    using T = typename std::decay_t<decltype(cls)>::type;
+    cls.def(
+        "sample",
+        [sample_values](const T& dist, size_t num, std::uint64_t seed) {
+          return sample_values(hector::beam::Distribution(dist), num, seed);
+        },
+        "num"_a = 1,
+        "seed"_a = 1,
+        "Draw random values (for a grid: its values, in order)");
+  };
+  py::class_<Fixed> fixed(m, "Fixed", "A constant value");
+  fixed.def(py::init([checked](double value) { return checked(hector::beam::Fixed{value}); }), "value"_a)
+      .def_readwrite("value", &Fixed::value);
+  bind_sampling(fixed);
+  py::class_<hector::beam::Uniform> uniform(m, "Uniform", "A flat distribution");
+  uniform
+      .def(py::init([checked](double min, double max) { return checked(hector::beam::Uniform{{min, max}}); }),
+           "min"_a,
+           "max"_a)
+      .def_readwrite("min", &hector::beam::Uniform::begin())
+      .def_readwrite("max", &hector::beam::Uniform::rbegin());
+  bind_sampling(uniform);
+  py::class_<hector::beam::Gaussian> gaussian(m, "Gaussian", "A gaussian distribution");
+  gaussian
+      .def(py::init([checked](double mean, double sigma) { return checked(hector::beam::Gaussian{mean, sigma}); }),
+           "mean"_a,
+           "sigma"_a)
+      .def_readwrite("mean", &hector::beam::Gaussian::mean)
+      .def_readwrite("sigma", &hector::beam::Gaussian::sigma);
+  bind_sampling(gaussian);
+  py::class_<PowerLaw> power_law(m, "PowerLaw", "A power law x^-alpha between two limits");
+  power_law
+      .def(py::init([checked](double alpha, double min, double max) {
+             return checked(hector::beam::PowerLaw{alpha, min, max});
+           }),
+           "alpha"_a,
+           "min"_a,
+           "max"_a)
+      .def_readwrite("alpha", &PowerLaw::alpha)
+      .def_readwrite("min", &PowerLaw::min)
+      .def_readwrite("max", &PowerLaw::max);
+  bind_sampling(power_law);
+  py::class_<Histogram> histogram(m, "Histogram", "A binned distribution");
+  histogram.def(py::init<const std::vector<double>&, const std::vector<double>&>(), "edges"_a, "weights"_a);
+  bind_sampling(histogram);
+  py::class_<Grid> grid(m, "Grid", "A regular grid of values, to scan a parameter");
+  grid.def(py::init([checked](double min, double max, unsigned int num_points) {
+             return checked(hector::beam::Grid{min, max, num_points});
+           }),
+           "min"_a,
+           "max"_a,
+           "num_points"_a)
+      .def_readwrite("min", &Grid::min)
+      .def_readwrite("max", &Grid::max)
+      .def_readwrite("num_points", &Grid::num_points);
+  bind_sampling(grid);
 
-  py::class_<hector::beam::Gun>(m, "Gun", "A beam gun, with configurable distributions of the particles properties")
-      .def(py::init<const hector::Reference&, std::uint64_t>(), "reference"_a, "seed"_a = 1)
-      .def("shoot", &hector::beam::Gun::shoot, "Shoot a single particle")
-      .def("seed", &hector::beam::Gun::seed, "seed"_a, "Reset the random number generator")
-      .def_property_readonly("reference", &hector::beam::Gun::reference)
-      .def("setS", &hector::beam::Gun::setS, "distribution"_a, py::return_value_policy::reference_internal)
-      .def("setX", &hector::beam::Gun::setX, "distribution"_a, py::return_value_policy::reference_internal)
-      .def("setY", &hector::beam::Gun::setY, "distribution"_a, py::return_value_policy::reference_internal)
-      .def("setTx", &hector::beam::Gun::setTx, "distribution"_a, py::return_value_policy::reference_internal)
-      .def("setTy", &hector::beam::Gun::setTy, "distribution"_a, py::return_value_policy::reference_internal)
-      .def("setXiSpectrum",
-           &hector::beam::Gun::setXiSpectrum,
-           "distribution"_a,
-           py::return_value_policy::reference_internal)
-      .def("setEnergySpectrum",
-           &hector::beam::Gun::setEnergySpectrum,
-           "distribution"_a,
-           py::return_value_policy::reference_internal)
-      .def_property(
-          "mass", &hector::beam::Gun::particleMass, &hector::beam::Gun::setParticleMass, "Particles mass (in GeV/c2)")
-      .def_property("charge",
-                    &hector::beam::Gun::particleCharge,
-                    &hector::beam::Gun::setParticleCharge,
-                    "Particles charge (in e)")
-      .def_property(
-          "pdgId", &hector::beam::Gun::particlePDGid, &hector::beam::Gun::setParticlePDGid, "Particles PDG id");
-  py::class_<hector::beam::GaussianParticleGun, hector::beam::Gun>(
-      m, "GaussianParticleGun", "A beam gun with gaussian smearing helpers")
-      .def(py::init<const hector::Reference&, std::uint64_t>(), "reference"_a, "seed"_a = 1)
-      .def("smearEnergy",
-           &hector::beam::GaussianParticleGun::smearEnergy,
-           "mean"_a,
-           "sigma"_a,
-           "Energy smearing (in GeV)")
-      .def("smearXi",
-           &hector::beam::GaussianParticleGun::smearXi,
-           "mean"_a,
-           "sigma"_a,
-           "Fractional momentum loss smearing")
-      .def("smearTx",
-           &hector::beam::GaussianParticleGun::smearTx,
-           "mean"_a,
-           "sigma"_a,
-           "Horizontal scattering angle smearing (in rad)")
-      .def("smearTy",
-           &hector::beam::GaussianParticleGun::smearTy,
-           "mean"_a,
-           "sigma"_a,
-           "Vertical scattering angle smearing (in rad)")
-      .def("smearX",
-           &hector::beam::GaussianParticleGun::smearX,
-           "mean"_a,
-           "sigma"_a,
-           "Horizontal position smearing (in metres)")
-      .def("smearY",
-           &hector::beam::GaussianParticleGun::smearY,
-           "mean"_a,
-           "sigma"_a,
-           "Vertical position smearing (in metres)");
+  py::class_<GunParameters>(
+      m, "GunParameters", "Configuration of a beam gun: the distribution of the particles properties")
+      .def(py::init([](std::uint64_t seed,
+                       const Distribution& s,
+                       const Distribution& x,
+                       const Distribution& y,
+                       const Distribution& tx,
+                       const Distribution& ty,
+                       const Distribution& xi,
+                       const std::optional<Distribution>& energy,
+                       const std::optional<double>& mass,
+                       const std::optional<int>& charge,
+                       int pdg_id) {
+             GunParameters params{seed, s, x, y, tx, ty, xi, energy, mass, charge, pdg_id};
+             params.validate();
+             return params;
+           }),
+           "seed"_a = 1,
+           py::arg_v("s", Distribution(Fixed{0.}), "Fixed(0.)"),
+           py::arg_v("x", Distribution(Fixed{0.}), "Fixed(0.)"),
+           py::arg_v("y", Distribution(Fixed{0.}), "Fixed(0.)"),
+           py::arg_v("tx", Distribution(Fixed{0.}), "Fixed(0.)"),
+           py::arg_v("ty", Distribution(Fixed{0.}), "Fixed(0.)"),
+           py::arg_v("xi", Distribution(Fixed{0.}), "Fixed(0.)"),
+           "energy"_a = std::nullopt,
+           "mass"_a = std::nullopt,
+           "charge"_a = std::nullopt,
+           "pdgId"_a = 2212)
+      .def_readwrite("seed", &GunParameters::seed)
+      .def_readwrite("s", &GunParameters::s)
+      .def_readwrite("x", &GunParameters::x)
+      .def_readwrite("y", &GunParameters::y)
+      .def_readwrite("tx", &GunParameters::tx)
+      .def_readwrite("ty", &GunParameters::ty)
+      .def_readwrite("xi", &GunParameters::xi)
+      .def_readwrite("energy", &GunParameters::energy)
+      .def_readwrite("mass", &GunParameters::mass)
+      .def_readwrite("charge", &GunParameters::charge)
+      .def_readwrite("pdgId", &GunParameters::pdg_id);
 
   py::class_<hector::ParticleGenerator>(m, "ParticleGenerator", "A generic source of particles")
       .def("generate",
            &hector::ParticleGenerator::generate,
            "Generate one event (a list of particles)",
            py::arg("stable") = false);
-  py::class_<hector::beam::GunGenerator, hector::ParticleGenerator>(
-      m, "GunGenerator", "A beam gun as a particle generator")
-      .def(py::init<const hector::Reference&, std::uint64_t>(), "reference"_a, "seed"_a = 1)
-      .def_property_readonly("gun", &hector::beam::GunGenerator::gun, py::return_value_policy::reference_internal);
+  py::class_<GunGenerator, hector::ParticleGenerator>(m, "GunGenerator", "A beam gun, one particle per event")
+      .def(py::init<const hector::Reference&, const GunParameters&>(), "reference"_a, "parameters"_a = GunParameters())
+      .def("shoot", &GunGenerator::shoot, "Shoot a single particle")
+      .def("seed", &GunGenerator::seed, "seed"_a, "Reset the random number generator and the event counter")
+      .def_property_readonly("reference", &GunGenerator::reference)
+      .def_property("parameters", &GunGenerator::parameters, &GunGenerator::setParameters, "Configuration of the gun");
 
   //----- APERTURES
 

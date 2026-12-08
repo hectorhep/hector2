@@ -196,19 +196,41 @@ class BeamTest(unittest.TestCase):
 
     def test_gun(self):
         ref = hector.Reference(7000.)
-        guns = [hector.Gun(ref, 42), hector.Gun(ref, 42)]
-        for gun in guns:
-            gun.setXiSpectrum(hector.Uniform(0.02, 0.1)).setX(hector.Gaussian(0., 1.e-3))  # chainable
+        params = hector.GunParameters(seed=42, x=hector.Gaussian(0., 1.e-3), xi=hector.Uniform(0.02, 0.1))
+        guns = [hector.GunGenerator(ref, params), hector.GunGenerator(ref, params)]
         for _ in range(20):
             p1, p2 = [gun.shoot() for gun in guns]
             self.assertEqual(p1.firstStateVector.energy, p2.firstStateVector.energy)
             xi = 1. - p1.firstStateVector.energy / ref.energy
             self.assertTrue(0.02 - 1.e-6 <= xi <= 0.1 + 1.e-6)
+        with self.assertRaises(hector.Exception):
+            hector.Gaussian(0., -1.)  # invalid distributions cannot be built
+
+    def test_gun_parameters(self):
+        params = hector.GunParameters()
+        self.assertEqual(params.seed, 1)
+        params.x = hector.Gaussian(0., 1.e-5)
+        self.assertEqual(params.x.sigma, 1.e-5)
+        self.assertIsNone(params.energy)
+        params.energy = hector.Fixed(6000.)
+        gun = hector.GunGenerator(hector.Reference(6500.), params)
+        self.assertAlmostEqual(gun.shoot().firstStateVector.energy, 6000.)
+        # the configuration can be changed afterwards
+        params.energy = None
+        params.xi = hector.Grid(0., 0.1, 3)
+        gun.parameters = params
+        self.assertAlmostEqual(gun.parameters.xi.num_points, 3)
+
+    def test_gun_scan(self):
+        ref = hector.Reference(6500.)
+        gun = hector.GunGenerator(ref, hector.GunParameters(xi=hector.Grid(0., 0.1, 5)))
+        xis = [1. - gun.shoot().firstStateVector.energy / ref.energy for _ in range(5)]
+        for i, xi in enumerate(xis):
+            self.assertAlmostEqual(xi, 0.025 * i, places=9)
 
     def test_gaussian_gun(self):
-        gun = hector.GaussianParticleGun(hector.Reference(6500.), 7)
-        gun.smearX(0., 0.)
-        gun.smearTx(1.e-4, 0.)
+        gun = hector.GunGenerator(hector.Reference(6500.),
+                                  hector.GunParameters(seed=7, x=hector.Gaussian(0., 0.), tx=hector.Gaussian(1.e-4, 0.)))
         part = gun.shoot()
         self.assertAlmostEqual(part.firstStateVector.Tx, 1.e-4, places=8)
         self.assertEqual(part.charge, 1)
@@ -216,7 +238,7 @@ class BeamTest(unittest.TestCase):
     def test_generator_factory(self):
         gen = hector.buildGenerator('gun', hector.Reference(7000.))
         self.assertIsInstance(gen, hector.GunGenerator)
-        gen.gun.setXiSpectrum(hector.Uniform(0.02, 0.1))
+        gen.parameters = hector.GunParameters(xi=hector.Uniform(0.02, 0.1))
         evt = gen.generate()
         self.assertEqual(len(evt), 1)
 
