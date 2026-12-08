@@ -16,11 +16,11 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <Hector/Utils/ModulesFactory.h>
 #include <Hector/Utils/ParticleGenerator.h>
 #include <Hector/Utils/Test.h>
 
 #include <iostream>
-#include <typeinfo>
 
 #include "HectorAddOns/Pythia8/Pythia8Generator.h"
 
@@ -29,9 +29,7 @@ using namespace hector;
 /// \test The Pythia8 generator is registered in the generators factory when its add-on is built
 int main() {
   H_TEST_EXIT_GUARD;
-  // the type reference keeps the add-on library from being dropped by the linker (--as-needed), which
-  // would also drop its registration; applications otherwise load it with hector::loadLibrary
-  (void)typeid(Pythia8Generator);
+  loadLibrary("libHectorPythia8.so");
 
   H_TEST(GeneratorsFactory::get().has("pythia8"), "pythia8 generator registered");
   H_TEST(!GeneratorsFactory::get().describe("pythia8").empty(), "pythia8 generator description");
