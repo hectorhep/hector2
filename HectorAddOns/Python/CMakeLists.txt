@@ -10,7 +10,7 @@ if(NOT pybind11_FOUND)
 endif()
 
 message(STATUS "Building HectorPython add-on (pyhector module, pybind11 ${pybind11_VERSION}, Python ${Python_VERSION})")
-pybind11_add_module(pyhector PythonWrapper.cc)
+pybind11_add_module(pyhector src/PythonWrapper.cc)
 target_link_libraries(pyhector PRIVATE ${lib_name})
 target_include_directories(pyhector PRIVATE ${PROJECT_SOURCE_DIR})
 # the module is built next to the (copied) Python scripts, which therefore find it without any PYTHONPATH

@@ -2,6 +2,20 @@
  *  Hector: beamline propagation (Python bindings, built with pybind11)
  */
 
+#include <Hector/Apertures/ApertureFactory.h>
+#include <Hector/Beamline.h>
+#include <Hector/Elements/ElementsFactory.h>
+#include <Hector/Exception.h>
+#include <Hector/IO/BeamlineFactory.h>
+#include <Hector/IO/HBLFileHandler.h>
+#include <Hector/IO/TwissHandler.h>
+#include <Hector/Particle.h>
+#include <Hector/ParticleStoppedException.h>
+#include <Hector/Propagator.h>
+#include <Hector/Reference.h>
+#include <Hector/Utils/BeamProducer.h>
+#include <Hector/Utils/ParticleGenerator.h>
+#include <Hector/Utils/StateVector.h>
 #include <pybind11/numpy.h>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
@@ -10,21 +24,6 @@
 #include <map>
 #include <memory>
 #include <sstream>
-
-#include "Hector/Apertures/ApertureFactory.h"
-#include "Hector/Beamline.h"
-#include "Hector/Elements/ElementsFactory.h"
-#include "Hector/Exception.h"
-#include "Hector/IO/BeamlineFactory.h"
-#include "Hector/IO/HBLFileHandler.h"
-#include "Hector/IO/TwissHandler.h"
-#include "Hector/Particle.h"
-#include "Hector/ParticleStoppedException.h"
-#include "Hector/Propagator.h"
-#include "Hector/Reference.h"
-#include "Hector/Utils/BeamProducer.h"
-#include "Hector/Utils/ParticleGenerator.h"
-#include "Hector/Utils/StateVector.h"
 
 namespace py = pybind11;
 using namespace pybind11::literals;
@@ -93,17 +92,33 @@ namespace {
   /// Arithmetic operators of the (Eigen-derived) vector classes, whose operators return expression templates
   template <typename T, typename C>
   void add_vector_operators(C& cls) {
-    cls.def("__add__", [](const T& a, const T& b) { return T(a + b); }, py::is_operator())
-        .def("__sub__", [](const T& a, const T& b) { return T(a - b); }, py::is_operator())
-        .def("__neg__", [](const T& a) { return T(-a); }, py::is_operator())
-        .def("__iadd__", [](T& a, const T& b) -> T& { a += b; return a; }, py::is_operator())
-        .def("__isub__", [](T& a, const T& b) -> T& { a -= b; return a; }, py::is_operator());
+    cls.def(
+           "__add__", [](const T& a, const T& b) { return T(a + b); }, py::is_operator())
+        .def(
+            "__sub__", [](const T& a, const T& b) { return T(a - b); }, py::is_operator())
+        .def(
+            "__neg__", [](const T& a) { return T(-a); }, py::is_operator())
+        .def(
+            "__iadd__",
+            [](T& a, const T& b) -> T& {
+              a += b;
+              return a;
+            },
+            py::is_operator())
+        .def(
+            "__isub__",
+            [](T& a, const T& b) -> T& {
+              a -= b;
+              return a;
+            },
+            py::is_operator());
   }
 
   /// Scalar multiplication (not defined for Lorentz vectors, where operator* is the dot product)
   template <typename T, typename C>
   void add_scaling(C& cls) {
-    cls.def("__mul__", [](const T& a, double f) { return T(a * static_cast<float>(f)); }, py::is_operator())
+    cls.def(
+           "__mul__", [](const T& a, double f) { return T(a * static_cast<float>(f)); }, py::is_operator())
         .def("__rmul__", [](const T& a, double f) { return T(a * static_cast<float>(f)); }, py::is_operator());
   }
 
@@ -122,46 +137,89 @@ PYBIND11_MODULE(pyhector, m) {
 
   //----- GENERAL HELPERS
 
-  auto two_vector = py::class_<hector::TwoVector>(m, "TwoVector", "A generic 2-vector for planar coordinates")
-      .def(py::init<double, double>(), "x"_a = 0., "y"_a = 0.)
-      .def(py::init([](const py::sequence& seq) { return two_vector_from(seq); }))
-      .def("__repr__", [](const hector::TwoVector& v) { return "TwoVector(" + to_string(v.x()) + ", " + to_string(v.y()) + ")"; })
-      .def_property("x", [](const hector::TwoVector& v) { return v.x(); }, &hector::TwoVector::setX, "Horizontal coordinate")
-      .def_property("y", [](const hector::TwoVector& v) { return v.y(); }, &hector::TwoVector::setY, "Vertical coordinate")
-      .def_property_readonly("norm", [](const hector::TwoVector& v) { return v.norm(); }, "2-vector norm");
+  auto two_vector =
+      py::class_<hector::TwoVector>(m, "TwoVector", "A generic 2-vector for planar coordinates")
+          .def(py::init<double, double>(), "x"_a = 0., "y"_a = 0.)
+          .def(py::init([](const py::sequence& seq) { return two_vector_from(seq); }))
+          .def("__repr__",
+               [](const hector::TwoVector& v) {
+                 return "TwoVector(" + to_string(v.x()) + ", " + to_string(v.y()) + ")";
+               })
+          .def_property(
+              "x", [](const hector::TwoVector& v) { return v.x(); }, &hector::TwoVector::setX, "Horizontal coordinate")
+          .def_property(
+              "y", [](const hector::TwoVector& v) { return v.y(); }, &hector::TwoVector::setY, "Vertical coordinate")
+          .def_property_readonly("norm", [](const hector::TwoVector& v) { return v.norm(); }, "2-vector norm");
   add_vector_operators<hector::TwoVector>(two_vector);
   add_scaling<hector::TwoVector>(two_vector);
   py::implicitly_convertible<py::sequence, hector::TwoVector>();
 
-  auto three_vector = py::class_<hector::ThreeVector>(m, "ThreeVector", "A generic 3-vector for spatial coordinates")
-      .def(py::init<double, double, double>(), "x"_a = 0., "y"_a = 0., "z"_a = 0.)
-      .def("__repr__",
-           [](const hector::ThreeVector& v) {
-             return "ThreeVector(" + to_string(v.x()) + ", " + to_string(v.y()) + ", " + to_string(v.z()) + ")";
-           })
-      .def_property("x", [](const hector::ThreeVector& v) { return v.x(); }, &hector::ThreeVector::setX, "Horizontal coordinate")
-      .def_property("y", [](const hector::ThreeVector& v) { return v.y(); }, &hector::ThreeVector::setY, "Vertical coordinate")
-      .def_property("z", [](const hector::ThreeVector& v) { return v.z(); }, &hector::ThreeVector::setZ, "Longitudinal coordinate")
-      .def_property_readonly("norm", [](const hector::ThreeVector& v) { return v.norm(); }, "3-vector norm");
+  auto three_vector =
+      py::class_<hector::ThreeVector>(m, "ThreeVector", "A generic 3-vector for spatial coordinates")
+          .def(py::init<double, double, double>(), "x"_a = 0., "y"_a = 0., "z"_a = 0.)
+          .def("__repr__",
+               [](const hector::ThreeVector& v) {
+                 return "ThreeVector(" + to_string(v.x()) + ", " + to_string(v.y()) + ", " + to_string(v.z()) + ")";
+               })
+          .def_property(
+              "x",
+              [](const hector::ThreeVector& v) { return v.x(); },
+              &hector::ThreeVector::setX,
+              "Horizontal coordinate")
+          .def_property(
+              "y", [](const hector::ThreeVector& v) { return v.y(); }, &hector::ThreeVector::setY, "Vertical coordinate")
+          .def_property(
+              "z",
+              [](const hector::ThreeVector& v) { return v.z(); },
+              &hector::ThreeVector::setZ,
+              "Longitudinal coordinate")
+          .def_property_readonly("norm", [](const hector::ThreeVector& v) { return v.norm(); }, "3-vector norm");
   add_vector_operators<hector::ThreeVector>(three_vector);
   add_scaling<hector::ThreeVector>(three_vector);
 
-  auto lorentz_vector = py::class_<hector::LorentzVector>(m, "LorentzVector", "A generic 4-vector")
-      .def(py::init<double, double, double, double>(), "x"_a = 0., "y"_a = 0., "z"_a = 0., "t"_a = 0.)
-      .def("__repr__",
-           [](const hector::LorentzVector& v) {
-             return "LorentzVector(" + to_string(v.x()) + ", " + to_string(v.y()) + ", " + to_string(v.z()) + ", " +
-                    to_string(v.w()) + ")";
-           })
-      .def_property("x", [](const hector::LorentzVector& v) { return v.x(); }, &hector::LorentzVector::setX, "Horizontal coordinate")
-      .def_property("y", [](const hector::LorentzVector& v) { return v.y(); }, &hector::LorentzVector::setY, "Vertical coordinate")
-      .def_property("z", [](const hector::LorentzVector& v) { return v.z(); }, &hector::LorentzVector::setZ, "Longitudinal coordinate")
-      .def_property("t", [](const hector::LorentzVector& v) { return v.w(); }, &hector::LorentzVector::setT, "Time coordinate")
-      .def_property("px", [](const hector::LorentzVector& v) { return v.x(); }, &hector::LorentzVector::setX, "Horizontal momentum")
-      .def_property("py", [](const hector::LorentzVector& v) { return v.y(); }, &hector::LorentzVector::setY, "Vertical momentum")
-      .def_property("pz", [](const hector::LorentzVector& v) { return v.z(); }, &hector::LorentzVector::setZ, "Longitudinal momentum")
-      .def_property("e", [](const hector::LorentzVector& v) { return v.w(); }, &hector::LorentzVector::setT, "Energy")
-      .def_property_readonly("m", &hector::LorentzVector::m, "Invariant mass");
+  auto lorentz_vector =
+      py::class_<hector::LorentzVector>(m, "LorentzVector", "A generic 4-vector")
+          .def(py::init<double, double, double, double>(), "x"_a = 0., "y"_a = 0., "z"_a = 0., "t"_a = 0.)
+          .def("__repr__",
+               [](const hector::LorentzVector& v) {
+                 return "LorentzVector(" + to_string(v.x()) + ", " + to_string(v.y()) + ", " + to_string(v.z()) + ", " +
+                        to_string(v.w()) + ")";
+               })
+          .def_property(
+              "x",
+              [](const hector::LorentzVector& v) { return v.x(); },
+              &hector::LorentzVector::setX,
+              "Horizontal coordinate")
+          .def_property(
+              "y",
+              [](const hector::LorentzVector& v) { return v.y(); },
+              &hector::LorentzVector::setY,
+              "Vertical coordinate")
+          .def_property(
+              "z",
+              [](const hector::LorentzVector& v) { return v.z(); },
+              &hector::LorentzVector::setZ,
+              "Longitudinal coordinate")
+          .def_property(
+              "t", [](const hector::LorentzVector& v) { return v.w(); }, &hector::LorentzVector::setT, "Time coordinate")
+          .def_property(
+              "px",
+              [](const hector::LorentzVector& v) { return v.x(); },
+              &hector::LorentzVector::setX,
+              "Horizontal momentum")
+          .def_property(
+              "py",
+              [](const hector::LorentzVector& v) { return v.y(); },
+              &hector::LorentzVector::setY,
+              "Vertical momentum")
+          .def_property(
+              "pz",
+              [](const hector::LorentzVector& v) { return v.z(); },
+              &hector::LorentzVector::setZ,
+              "Longitudinal momentum")
+          .def_property(
+              "e", [](const hector::LorentzVector& v) { return v.w(); }, &hector::LorentzVector::setT, "Energy")
+          .def_property_readonly("m", &hector::LorentzVector::m, "Invariant mass");
   add_vector_operators<hector::LorentzVector>(lorentz_vector);
 
   //----- EXCEPTIONS
@@ -173,7 +231,10 @@ PYBIND11_MODULE(pyhector, m) {
       .value("warning", hector::ExceptionType::warning)
       .value("fatal", hector::ExceptionType::fatal);
   m.def("loggingThreshold", &hector::Exception::loggingThreshold, "Minimal severity of the logged exceptions");
-  m.def("setLoggingThreshold", &hector::Exception::setLoggingThreshold, "type"_a, "Set the minimal severity of the logged exceptions");
+  m.def("setLoggingThreshold",
+        &hector::Exception::setLoggingThreshold,
+        "type"_a,
+        "Set the minimal severity of the logged exceptions");
 
   // the exceptions are (leaked, as they must outlive the interpreter finalisation) Python exception classes
   static py::exception<hector::Exception>& exception_type = *new py::exception<hector::Exception>(m, "Exception");
@@ -230,7 +291,9 @@ PYBIND11_MODULE(pyhector, m) {
 
   py::class_<hector::StateVector>(m, "StateVector", "State vector of a particle: position, angles, energy and kick")
       .def(py::init<>())
-      .def(py::init<const hector::LorentzVector&, const hector::TwoVector&>(), "momentum"_a, "position"_a = hector::TwoVector())
+      .def(py::init<const hector::LorentzVector&, const hector::TwoVector&>(),
+           "momentum"_a,
+           "position"_a = hector::TwoVector())
       .def(py::init<const hector::TwoVector&, const hector::TwoVector&, double, double>(),
            "position"_a,
            "angles"_a,
@@ -240,11 +303,13 @@ PYBIND11_MODULE(pyhector, m) {
       .def_property("energy", &hector::StateVector::energy, &hector::StateVector::setEnergy, "Particle energy (in GeV)")
       .def_property("mass", &hector::StateVector::m, &hector::StateVector::setM, "Particle mass (in GeV/c2)")
       .def("xi", &hector::StateVector::xi, "e0"_a, "Particle momentum loss, for a given reference energy (in GeV)")
-      .def("setXi", &hector::StateVector::setXi, "xi"_a, "e0"_a, "Set the momentum loss, for a given reference energy (in GeV)")
-      .def_property("momentum",
-                    &hector::StateVector::momentum,
-                    &hector::StateVector::setMomentum,
-                    "Particle 4-momentum")
+      .def("setXi",
+           &hector::StateVector::setXi,
+           "xi"_a,
+           "e0"_a,
+           "Set the momentum loss, for a given reference energy (in GeV)")
+      .def_property(
+          "momentum", &hector::StateVector::momentum, &hector::StateVector::setMomentum, "Particle 4-momentum")
       .def_property("kick", &hector::StateVector::kick, &hector::StateVector::setKick, "Kick")
       .def_property("position",
                     &hector::StateVector::position,
@@ -256,18 +321,21 @@ PYBIND11_MODULE(pyhector, m) {
                     "Particle scattering angles (in radians)")
       .def_property("x", &hector::StateVector::x, &hector::StateVector::setX, "Horizontal coordinate (in metres)")
       .def_property("y", &hector::StateVector::y, &hector::StateVector::setY, "Vertical coordinate (in metres)")
-      .def_property("Tx", &hector::StateVector::Tx, &hector::StateVector::setTx, "Horizontal scattering angle (in radians)")
-      .def_property("Ty", &hector::StateVector::Ty, &hector::StateVector::setTy, "Vertical scattering angle (in radians)");
+      .def_property(
+          "Tx", &hector::StateVector::Tx, &hector::StateVector::setTx, "Horizontal scattering angle (in radians)")
+      .def_property(
+          "Ty", &hector::StateVector::Ty, &hector::StateVector::setTy, "Vertical scattering angle (in radians)");
 
   py::class_<hector::Particle>(m, "Particle", "A particle, and its successive state vectors along the beamline")
       .def(py::init<const hector::StateVector&, double>(), "state_vector"_a, "s"_a = 0.)
       .def(py::init<const hector::LorentzVector&, int, int>(), "momentum"_a, "charge"_a, "pdg_id"_a = 2212)
       .def_static("fromMassCharge", &hector::Particle::fromMassCharge, "mass"_a, "charge"_a)
-      .def("__repr__", [](const hector::Particle& part) {
-        std::ostringstream os;
-        part.dump(os);
-        return os.str();
-      })
+      .def("__repr__",
+           [](const hector::Particle& part) {
+             std::ostringstream os;
+             part.dump(os);
+             return os.str();
+           })
       .def_property("pdgId", &hector::Particle::pdgId, &hector::Particle::setPDGid)
       .def_property("charge", &hector::Particle::charge, &hector::Particle::setCharge)
       .def_property_readonly("mass", &hector::Particle::mass)
@@ -286,31 +354,37 @@ PYBIND11_MODULE(pyhector, m) {
           "positions",
           [](hector::Particle& p) { return p.positions(); },
           "State vectors along the beamline (copy), as a dictionary {s: StateVector}")
-      .def("momentumAt", [](const hector::Particle& p, double s) { return hector::LorentzVector(p.momentumAt(s)); }, "s"_a)
+      .def(
+          "momentumAt",
+          [](const hector::Particle& p, double s) { return hector::LorentzVector(p.momentumAt(s)); },
+          "s"_a)
       .def("stateVectorAt", &hector::Particle::stateVectorAt, "s"_a);
   py::bind_vector<hector::Particles>(m, "Particles", "A list of particles (modified in place by the propagation)");
 
   //----- RANDOM DISTRIBUTIONS AND BEAM PRODUCERS
 
   py::class_<hector::beam::Distribution>(m, "Distribution", "A random distribution")
-      .def("sample",
-           [](const hector::beam::Distribution& dist, size_t num, std::uint64_t seed) {
-             hector::beam::Generator gen(seed);
-             std::vector<double> out;
-             out.reserve(num);
-             for (size_t i = 0; i < num; ++i)
-               out.emplace_back(dist.sample(gen));
-             return out;
-           },
-           "num"_a = 1,
-           "seed"_a = 1,
-           "Draw random values");
-  py::class_<hector::beam::Fixed, hector::beam::Distribution>(m, "Fixed", "A constant value").def(py::init<double>(), "value"_a);
+      .def(
+          "sample",
+          [](const hector::beam::Distribution& dist, size_t num, std::uint64_t seed) {
+            hector::beam::Generator gen(seed);
+            std::vector<double> out;
+            out.reserve(num);
+            for (size_t i = 0; i < num; ++i)
+              out.emplace_back(dist.sample(gen));
+            return out;
+          },
+          "num"_a = 1,
+          "seed"_a = 1,
+          "Draw random values");
+  py::class_<hector::beam::Fixed, hector::beam::Distribution>(m, "Fixed", "A constant value")
+      .def(py::init<double>(), "value"_a);
   py::class_<hector::beam::Uniform, hector::beam::Distribution>(m, "Uniform", "A flat distribution")
       .def(py::init<double, double>(), "min"_a, "max"_a);
   py::class_<hector::beam::Gaussian, hector::beam::Distribution>(m, "Gaussian", "A gaussian distribution")
       .def(py::init<double, double>(), "mean"_a, "sigma"_a);
-  py::class_<hector::beam::PowerLaw, hector::beam::Distribution>(m, "PowerLaw", "A power law x^-alpha between two limits")
+  py::class_<hector::beam::PowerLaw, hector::beam::Distribution>(
+      m, "PowerLaw", "A power law x^-alpha between two limits")
       .def(py::init<double, double, double>(), "alpha"_a, "min"_a, "max"_a);
   py::class_<hector::beam::Histogram, hector::beam::Distribution>(m, "Histogram", "A binned distribution")
       .def(py::init<const std::vector<double>&, const std::vector<double>&>(), "edges"_a, "weights"_a);
@@ -325,23 +399,60 @@ PYBIND11_MODULE(pyhector, m) {
       .def("setY", &hector::beam::Gun::setY, "distribution"_a, py::return_value_policy::reference_internal)
       .def("setTx", &hector::beam::Gun::setTx, "distribution"_a, py::return_value_policy::reference_internal)
       .def("setTy", &hector::beam::Gun::setTy, "distribution"_a, py::return_value_policy::reference_internal)
-      .def("setXiSpectrum", &hector::beam::Gun::setXiSpectrum, "distribution"_a, py::return_value_policy::reference_internal)
-      .def("setEnergySpectrum", &hector::beam::Gun::setEnergySpectrum, "distribution"_a, py::return_value_policy::reference_internal)
-      .def_property("mass", &hector::beam::Gun::particleMass, &hector::beam::Gun::setParticleMass, "Particles mass (in GeV/c2)")
-      .def_property("charge", &hector::beam::Gun::particleCharge, &hector::beam::Gun::setParticleCharge, "Particles charge (in e)")
-      .def_property("pdgId", &hector::beam::Gun::particlePDGid, &hector::beam::Gun::setParticlePDGid, "Particles PDG id");
-  py::class_<hector::beam::GaussianParticleGun, hector::beam::Gun>(m, "GaussianParticleGun", "A beam gun with gaussian smearing helpers")
+      .def("setXiSpectrum",
+           &hector::beam::Gun::setXiSpectrum,
+           "distribution"_a,
+           py::return_value_policy::reference_internal)
+      .def("setEnergySpectrum",
+           &hector::beam::Gun::setEnergySpectrum,
+           "distribution"_a,
+           py::return_value_policy::reference_internal)
+      .def_property(
+          "mass", &hector::beam::Gun::particleMass, &hector::beam::Gun::setParticleMass, "Particles mass (in GeV/c2)")
+      .def_property("charge",
+                    &hector::beam::Gun::particleCharge,
+                    &hector::beam::Gun::setParticleCharge,
+                    "Particles charge (in e)")
+      .def_property(
+          "pdgId", &hector::beam::Gun::particlePDGid, &hector::beam::Gun::setParticlePDGid, "Particles PDG id");
+  py::class_<hector::beam::GaussianParticleGun, hector::beam::Gun>(
+      m, "GaussianParticleGun", "A beam gun with gaussian smearing helpers")
       .def(py::init<const hector::Reference&, std::uint64_t>(), "reference"_a, "seed"_a = 1)
-      .def("smearEnergy", &hector::beam::GaussianParticleGun::smearEnergy, "mean"_a, "sigma"_a, "Energy smearing (in GeV)")
-      .def("smearXi", &hector::beam::GaussianParticleGun::smearXi, "mean"_a, "sigma"_a, "Fractional momentum loss smearing")
-      .def("smearTx", &hector::beam::GaussianParticleGun::smearTx, "mean"_a, "sigma"_a, "Horizontal scattering angle smearing (in rad)")
-      .def("smearTy", &hector::beam::GaussianParticleGun::smearTy, "mean"_a, "sigma"_a, "Vertical scattering angle smearing (in rad)")
-      .def("smearX", &hector::beam::GaussianParticleGun::smearX, "mean"_a, "sigma"_a, "Horizontal position smearing (in metres)")
-      .def("smearY", &hector::beam::GaussianParticleGun::smearY, "mean"_a, "sigma"_a, "Vertical position smearing (in metres)");
+      .def("smearEnergy",
+           &hector::beam::GaussianParticleGun::smearEnergy,
+           "mean"_a,
+           "sigma"_a,
+           "Energy smearing (in GeV)")
+      .def("smearXi",
+           &hector::beam::GaussianParticleGun::smearXi,
+           "mean"_a,
+           "sigma"_a,
+           "Fractional momentum loss smearing")
+      .def("smearTx",
+           &hector::beam::GaussianParticleGun::smearTx,
+           "mean"_a,
+           "sigma"_a,
+           "Horizontal scattering angle smearing (in rad)")
+      .def("smearTy",
+           &hector::beam::GaussianParticleGun::smearTy,
+           "mean"_a,
+           "sigma"_a,
+           "Vertical scattering angle smearing (in rad)")
+      .def("smearX",
+           &hector::beam::GaussianParticleGun::smearX,
+           "mean"_a,
+           "sigma"_a,
+           "Horizontal position smearing (in metres)")
+      .def("smearY",
+           &hector::beam::GaussianParticleGun::smearY,
+           "mean"_a,
+           "sigma"_a,
+           "Vertical position smearing (in metres)");
 
   py::class_<hector::ParticleGenerator>(m, "ParticleGenerator", "A generic source of particles")
       .def("generate", &hector::ParticleGenerator::generate, "Generate one event (a list of particles)");
-  py::class_<hector::beam::GunGenerator, hector::ParticleGenerator>(m, "GunGenerator", "A beam gun as a particle generator")
+  py::class_<hector::beam::GunGenerator, hector::ParticleGenerator>(
+      m, "GunGenerator", "A beam gun as a particle generator")
       .def(py::init<const hector::Reference&, std::uint64_t>(), "reference"_a, "seed"_a = 1)
       .def_property_readonly("gun", &hector::beam::GunGenerator::gun, py::return_value_policy::reference_internal);
 
@@ -361,15 +472,30 @@ PYBIND11_MODULE(pyhector, m) {
       m, "Aperture", "A beamline element aperture (built with buildAperture)")
       .def("__repr__", [](const hector::aperture::Aperture& ap) { return to_string(ap); })
       .def("clone", &hector::aperture::Aperture::clone, "Deep copy of this aperture")
-      .def("contains", &hector::aperture::Aperture::contains, "position"_a, "Is a transverse position inside the aperture?")
-      .def_property_readonly("limits", &hector::aperture::Aperture::limits, "Transverse extension of the aperture (in metres)")
+      .def("contains",
+           &hector::aperture::Aperture::contains,
+           "position"_a,
+           "Is a transverse position inside the aperture?")
+      .def_property_readonly(
+          "limits", &hector::aperture::Aperture::limits, "Transverse extension of the aperture (in metres)")
       .def_property_readonly("type", &hector::aperture::Aperture::type)
       .def_property_readonly("parameters", &hector::aperture::Aperture::parameters, "Shape parameters (in metres)")
-      .def_property("position", &hector::aperture::Aperture::position, &hector::aperture::Aperture::setPosition,
+      .def_property("position",
+                    &hector::aperture::Aperture::position,
+                    &hector::aperture::Aperture::setPosition,
                     "Barycentre position (coordinates in metres)")
-      .def_property("x", &hector::aperture::Aperture::x, &hector::aperture::Aperture::setX, "Horizontal barycentre coordinate (in metres)")
-      .def_property("y", &hector::aperture::Aperture::y, &hector::aperture::Aperture::setY, "Vertical barycentre coordinate (in metres)")
-      .def("offset", &hector::aperture::Aperture::offset, "offset"_a, "Offset the barycentre by a given vertical-horizontal coordinate");
+      .def_property("x",
+                    &hector::aperture::Aperture::x,
+                    &hector::aperture::Aperture::setX,
+                    "Horizontal barycentre coordinate (in metres)")
+      .def_property("y",
+                    &hector::aperture::Aperture::y,
+                    &hector::aperture::Aperture::setY,
+                    "Vertical barycentre coordinate (in metres)")
+      .def("offset",
+           &hector::aperture::Aperture::offset,
+           "offset"_a,
+           "Offset the barycentre by a given vertical-horizontal coordinate");
 
   //----- BEAMLINE ELEMENTS
 
@@ -425,95 +551,126 @@ PYBIND11_MODULE(pyhector, m) {
       .def_property("length", &hector::element::Element::length, &hector::element::Element::setLength)
       .def_property("position", &hector::element::Element::position, &hector::element::Element::setPosition)
       .def_property("angles", &hector::element::Element::angles, &hector::element::Element::setAngles)
-      .def_property("magneticStrength", &hector::element::Element::magneticStrength, &hector::element::Element::setMagneticStrength)
+      .def_property("magneticStrength",
+                    &hector::element::Element::magneticStrength,
+                    &hector::element::Element::setMagneticStrength)
       .def_property("beta", &hector::element::Element::beta, &hector::element::Element::setBeta)
       .def_property("dispersion", &hector::element::Element::dispersion, &hector::element::Element::setDispersion)
-      .def_property("relativePosition", &hector::element::Element::relativePosition, &hector::element::Element::setRelativePosition)
+      .def_property("relativePosition",
+                    &hector::element::Element::relativePosition,
+                    &hector::element::Element::setRelativePosition)
       .def_property(
           "aperture",
           [](const hector::element::Element& elem) -> hector::aperture::Aperture* { return elem.aperture(); },
           [](hector::element::Element& elem, const hector::aperture::AperturePtr& aper) { elem.setAperture(aper); },
           py::return_value_policy::reference_internal,
           "Aperture of the element (None if unlimited)")
-      .def("offsetS", &hector::element::Element::offsetS, "offset"_a, "Offset the element longitudinal coordinate by a given distance")
-      .def("offset", &hector::element::Element::offset, "offset"_a, "Offset the element (and its aperture) transversally")
+      .def("offsetS",
+           &hector::element::Element::offsetS,
+           "offset"_a,
+           "Offset the element longitudinal coordinate by a given distance")
+      .def("offset",
+           &hector::element::Element::offset,
+           "offset"_a,
+           "Offset the element (and its aperture) transversally")
       .def("tilt", &hector::element::Element::tilt, "angles"_a);
 
   //----- FACTORIES
 
-  m.def("elements", [] { return describe_modules(hector::ElementsFactory::get()); },
-        "Registered beamline elements, with their description");
-  m.def("buildElement",
-        [](const std::string& type, const std::string& name, double s, double length, double strength) {
-          return hector::element::ElementPtr(hector::ElementsFactory::get().build(type, name, s, length, strength));
-        },
-        "type"_a,
-        "name"_a,
-        "s"_a = 0.,
-        "length"_a = 0.,
-        "strength"_a = 0.,
-        "Build a beamline element from its registered type (see elements()): name, s (m), length (m), magnetic strength");
-  m.def("apertures", [] { return describe_modules(hector::AperturesFactory::get()); },
-        "Registered aperture shapes, with their description");
-  m.def("buildAperture",
-        [](const std::string& type, const std::vector<double>& shape, const hector::TwoVector& position) {
-          return hector::aperture::AperturePtr(hector::AperturesFactory::get().build(type, shape, position));
-        },
-        "type"_a,
-        "shape"_a,
-        "position"_a = hector::TwoVector(),
-        "Build an aperture from its registered shape (see apertures()), its shape parameters (m) and its position (m)");
-  m.def("generators", [] { return describe_modules(hector::GeneratorsFactory::get()); },
-        "Registered particle generators, with their description");
-  m.def("buildGenerator",
-        [](const std::string& type, const hector::Reference& ref, const std::vector<std::string>& settings) {
-          return hector::GeneratorsFactory::get().build(type, ref, settings);
-        },
-        "type"_a,
-        "reference"_a,
-        "settings"_a = std::vector<std::string>{},
-        "Build a particle generator from its registered type (see generators()), the reference particle, and "
-        "generator-specific settings (e.g. Pythia8 commands)");
-  m.def("beamlineBuilders", [] { return describe_modules(hector::BeamlinesFactory::get()); },
-        "Registered beamline construction algorithms, with their description");
-  m.def("buildBeamline",
-        [](const std::string& type, const std::string& filename, const std::string& ip, const hector::LatticeContext& ctx) {
-          return hector::BeamlinesFactory::get().build(type, filename, ip, ctx);
-        },
-        "type"_a,
-        "filename"_a,
-        "ip"_a = "",
-        "context"_a = hector::LatticeContext(),
-        "Build a beamline from a file with a registered algorithm (see beamlineBuilders())");
-  m.def("loadLibrary", &hector::loadLibrary, "name"_a, "Load a shared library (e.g. an add-on), registering its modules");
+  m.def(
+      "elements",
+      [] { return describe_modules(hector::ElementsFactory::get()); },
+      "Registered beamline elements, with their description");
+  m.def(
+      "buildElement",
+      [](const std::string& type, const std::string& name, double s, double length, double strength) {
+        return hector::element::ElementPtr(hector::ElementsFactory::get().build(type, name, s, length, strength));
+      },
+      "type"_a,
+      "name"_a,
+      "s"_a = 0.,
+      "length"_a = 0.,
+      "strength"_a = 0.,
+      "Build a beamline element from its registered type (see elements()): name, s (m), length (m), magnetic strength");
+  m.def(
+      "apertures",
+      [] { return describe_modules(hector::AperturesFactory::get()); },
+      "Registered aperture shapes, with their description");
+  m.def(
+      "buildAperture",
+      [](const std::string& type, const std::vector<double>& shape, const hector::TwoVector& position) {
+        return hector::aperture::AperturePtr(hector::AperturesFactory::get().build(type, shape, position));
+      },
+      "type"_a,
+      "shape"_a,
+      "position"_a = hector::TwoVector(),
+      "Build an aperture from its registered shape (see apertures()), its shape parameters (m) and its position (m)");
+  m.def(
+      "generators",
+      [] { return describe_modules(hector::GeneratorsFactory::get()); },
+      "Registered particle generators, with their description");
+  m.def(
+      "buildGenerator",
+      [](const std::string& type, const hector::Reference& ref, const std::vector<std::string>& settings) {
+        return hector::GeneratorsFactory::get().build(type, ref, settings);
+      },
+      "type"_a,
+      "reference"_a,
+      "settings"_a = std::vector<std::string>{},
+      "Build a particle generator from its registered type (see generators()), the reference particle, and "
+      "generator-specific settings (e.g. Pythia8 commands)");
+  m.def(
+      "beamlineBuilders",
+      [] { return describe_modules(hector::BeamlinesFactory::get()); },
+      "Registered beamline construction algorithms, with their description");
+  m.def(
+      "buildBeamline",
+      [](const std::string& type,
+         const std::string& filename,
+         const std::string& ip,
+         const hector::LatticeContext& ctx) { return hector::BeamlinesFactory::get().build(type, filename, ip, ctx); },
+      "type"_a,
+      "filename"_a,
+      "ip"_a = "",
+      "context"_a = hector::LatticeContext(),
+      "Build a beamline from a file with a registered algorithm (see beamlineBuilders())");
+  m.def(
+      "loadLibrary", &hector::loadLibrary, "name"_a, "Load a shared library (e.g. an add-on), registering its modules");
 
   //----- BEAMLINE
 
   py::class_<hector::Beamline>(m, "Beamline", "A collection of elements composing a beamline")
       .def(py::init<double, const hector::element::ElementPtr&>(), "length"_a, "ip"_a = nullptr)
       .def(py::init<const hector::Beamline&, bool>(), "beamline"_a, "copy_elements"_a = true)
-      .def("__repr__", [](const hector::Beamline& bl) {
-        std::ostringstream os;
-        bl.dump(os, true);
-        return os.str();
-      })
-      .def("dump",
-           [](const hector::Beamline& bl, bool show_drifts) {
+      .def("__repr__",
+           [](const hector::Beamline& bl) {
              std::ostringstream os;
-             bl.dump(os, show_drifts);
+             bl.dump(os, true);
              return os.str();
-           },
-           "show_drifts"_a = true)
-      .def_property("length", &hector::Beamline::length, &hector::Beamline::setLength, "Total beamline length (in metres)")
+           })
+      .def(
+          "dump",
+          [](const hector::Beamline& bl, bool show_drifts) {
+            std::ostringstream os;
+            bl.dump(os, show_drifts);
+            return os.str();
+          },
+          "show_drifts"_a = true)
+      .def_property(
+          "length", &hector::Beamline::length, &hector::Beamline::setLength, "Total beamline length (in metres)")
       .def_property("interactionPoint",
                     &hector::Beamline::interactionPoint,
                     &hector::Beamline::setInteractionPoint,
                     "Bunch crossing element (place where collisions occur)")
-      .def_property("context", &hector::Beamline::context, &hector::Beamline::setContext, "Reference particle and transport model")
+      .def_property("context",
+                    &hector::Beamline::context,
+                    &hector::Beamline::setContext,
+                    "Reference particle and transport model")
       .def_property("reference", &hector::Beamline::reference, &hector::Beamline::setReference)
       .def_property("model", &hector::Beamline::model, &hector::Beamline::setModel)
       .def_property("correctOverlaps", &hector::Beamline::correctOverlaps, &hector::Beamline::setCorrectOverlaps)
-      .def_property_readonly("elements", [](const hector::Beamline& bl) { return bl.elements(); }, "Collection of beamline elements")
+      .def_property_readonly(
+          "elements", [](const hector::Beamline& bl) { return bl.elements(); }, "Collection of beamline elements")
       .def_property_readonly("numElements", &hector::Beamline::numElements)
       .def("__len__", &hector::Beamline::numElements)
       .def("matrix",
@@ -522,17 +679,23 @@ PYBIND11_MODULE(pyhector, m) {
            "mp"_a = -1.,
            "qp"_a = 0,
            "Propagation matrix (numpy array) for the full beamline")
-      .def_static("sequencedBeamline",
-                  [](const hector::Beamline& bl) { return hector::Beamline::sequencedBeamline(&bl); },
-                  "beamline"_a,
-                  "Get the sequenced (spaces as drifts, propagation-safe) version of the beamline")
+      .def_static(
+          "sequencedBeamline",
+          [](const hector::Beamline& bl) { return hector::Beamline::sequencedBeamline(&bl); },
+          "beamline"_a,
+          "Get the sequenced (spaces as drifts, propagation-safe) version of the beamline")
       .def("clear", &hector::Beamline::clear, "Clear the beamline from all its elements")
       .def("add", &hector::Beamline::add, "element"_a, "Add a single element into the beamline collection")
-      .def("get",
-           [](const hector::Beamline& bl, const std::string& name) { return bl.get(name); },
-           "name"_a,
-           "Get a beamline element by its name")
-      .def("get", [](const hector::Beamline& bl, double s) { return bl.get(s); }, "s"_a, "Get a beamline element by its s-position")
+      .def(
+          "get",
+          [](const hector::Beamline& bl, const std::string& name) { return bl.get(name); },
+          "name"_a,
+          "Get a beamline element by its name")
+      .def(
+          "get",
+          [](const hector::Beamline& bl, double s) { return bl.get(s); },
+          "s"_a,
+          "Get a beamline element by its s-position")
       .def("find", &hector::Beamline::find, "regex"_a, "Find all elements whose name matches a regular expression")
       .def("offsetElementsAfter", &hector::Beamline::offsetElementsAfter, "s"_a, "offset"_a)
       .def("tiltElementsAfter", &hector::Beamline::tiltElementsAfter, "s"_a, "angles"_a);
@@ -558,7 +721,11 @@ PYBIND11_MODULE(pyhector, m) {
            "particles"_a,
            "s_max"_a,
            "Propagate a collection of particles into the beamline")
-      .def("stopped", &hector::Propagator::stopped, "particle"_a, "s_max"_a = -1., "Has the particle stopped inside the beamline?");
+      .def("stopped",
+           &hector::Propagator::stopped,
+           "particle"_a,
+           "s_max"_a = -1.,
+           "Has the particle stopped inside the beamline?");
 
   //----- I/O HANDLERS
 
@@ -570,37 +737,45 @@ PYBIND11_MODULE(pyhector, m) {
            "min_s"_a = 0.f,
            "context"_a = hector::LatticeContext(),
            "correct_overlaps"_a = true)
-      .def_property_readonly("context", [](const hector::io::Twiss& t) { return t.context(); },
-                             "Lattice context, with the reference particle of the Twiss file header")
-      .def_property_readonly("beamline", &hector::io::Twiss::beamline, py::return_value_policy::reference_internal,
+      .def_property_readonly(
+          "context",
+          [](const hector::io::Twiss& t) { return t.context(); },
+          "Lattice context, with the reference particle of the Twiss file header")
+      .def_property_readonly("beamline",
+                             &hector::io::Twiss::beamline,
+                             py::return_value_policy::reference_internal,
                              "Beamline object parsed from the Twiss file")
-      .def_property_readonly("rawBeamline", &hector::io::Twiss::rawBeamline, py::return_value_policy::reference_internal,
+      .def_property_readonly("rawBeamline",
+                             &hector::io::Twiss::rawBeamline,
+                             py::return_value_policy::reference_internal,
                              "Raw (non-sequenced) beamline object parsed from the Twiss file")
-      .def_property_readonly("header",
-                             [](const hector::io::Twiss& t) {
-                               py::dict out;
-                               for (const auto& kv : t.headerStrings())
-                                 out[py::str(kv.first)] = kv.second;
-                               for (const auto& kv : t.headerFloats())
-                                 out[py::str(kv.first)] = kv.second;
-                               if (out.contains("timestamp")) {  // numeric (MAD-X date/time) or ISO string (Xsuite)
-                                 auto dt = py::module_::import("datetime").attr("datetime");
-                                 const auto ts = out["timestamp"];
-                                 try {
-                                   out["production_date"] = py::isinstance<py::str>(ts)
-                                                                ? dt.attr("fromisoformat")(ts.attr("strip")("\" "))
-                                                                : dt.attr("fromtimestamp")(ts);
-                                 } catch (const py::error_already_set&) {  // unparsable: left out
-                                 }
-                               }
-                               return out;
-                             },
-                             "Header of the Twiss file, as a dictionary")
+      .def_property_readonly(
+          "header",
+          [](const hector::io::Twiss& t) {
+            py::dict out;
+            for (const auto& kv : t.headerStrings())
+              out[py::str(kv.first)] = kv.second;
+            for (const auto& kv : t.headerFloats())
+              out[py::str(kv.first)] = kv.second;
+            if (out.contains("timestamp")) {  // numeric (MAD-X date/time) or ISO string (Xsuite)
+              auto dt = py::module_::import("datetime").attr("datetime");
+              const auto ts = out["timestamp"];
+              try {
+                out["production_date"] = py::isinstance<py::str>(ts) ? dt.attr("fromisoformat")(ts.attr("strip")("\" "))
+                                                                     : dt.attr("fromtimestamp")(ts);
+              } catch (const py::error_already_set&) {  // unparsable: left out
+              }
+            }
+            return out;
+          },
+          "Header of the Twiss file, as a dictionary")
       .def("printInfo", &hector::io::Twiss::printInfo);
 
   py::class_<hector::io::HBL>(m, "HBLparser", "A HBL files parser")
       .def(py::init<const std::string&>(), "filename"_a)
-      .def_property_readonly("beamline", &hector::io::HBL::beamline, py::return_value_policy::reference_internal,
+      .def_property_readonly("beamline",
+                             &hector::io::HBL::beamline,
+                             py::return_value_policy::reference_internal,
                              "Beamline object parsed from the HBL file")
       .def_static("write", &hector::io::HBL::write, "beamline"_a, "filename"_a, "Write a beamline into a HBL file");
 }
