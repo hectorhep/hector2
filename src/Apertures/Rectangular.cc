@@ -1,6 +1,6 @@
 /*
  *  Hector: a beamline propagation tool
- *  Copyright (C) 2016-2023  Laurent Forthomme
+ *  Copyright (C) 2016-2026  Laurent Forthomme
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -16,22 +16,26 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "Hector/Apertures/Aperture.h"
 #include "Hector/Apertures/ApertureFactory.h"
-#include "Hector/Apertures/Rectangular.h"
 
-namespace hector {
-  namespace aperture {
-    Rectangular::Rectangular(double rect_length, double rect_height, const TwoVector& pos)
+namespace hector::aperture {
+  /// Rectangular shape aperture
+  class Rectangular : public Aperture {
+  public:
+    explicit Rectangular(double rect_length, double rect_height, const TwoVector& pos = TwoVector{})
         : Aperture(aRectangularAperture, pos, {{rect_length, rect_height, 0., 0.}}) {}
 
-    bool Rectangular::contains(const TwoVector& pos) const {
-      const TwoVector vec(pos - pos_);
-      return (fabs(vec.x()) < p(0) && fabs(vec.y()) < p(1));
-    }
+    AperturePtr clone() const override { return AperturePtr(new Rectangular(*this)); }
 
-    TwoVector Rectangular::limits() const { return TwoVector(p(0), p(1)); }
-  }  // namespace aperture
-}  // namespace hector
+    bool contains(const TwoVector& pos) const override {
+      const TwoVector vec(pos - pos_);
+      return std::fabs(vec.x()) < p(0) && std::fabs(vec.y()) < p(1);
+    }
+    TwoVector limits() const override { return TwoVector(p(0), p(1)); }
+  };
+}  // namespace hector::aperture
+
 REGISTER_APERTURE(
     "rectangular",
     2,

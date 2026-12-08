@@ -16,10 +16,8 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <Hector/Apertures/Circular.h>
-#include <Hector/Apertures/Elliptic.h>
-#include <Hector/Apertures/RectElliptic.h>
-#include <Hector/Apertures/Rectangular.h>
+#include <Hector/Apertures/Aperture.h>
+#include <Hector/Apertures/ApertureFactory.h>
 #include <Hector/Exception.h>
 #include <TGraph.h>
 #include <TMultiGraph.h>
@@ -30,10 +28,10 @@ int main() {
   const float x_min = -0.5, x_max = 0.5, y_min = -0.5, y_max = 0.5;
   const unsigned short num_steps = 500;
 
-  hector::aperture::Rectangular aper_rect(0.35, 0.25);
-  hector::aperture::Elliptic aper_el(0.4, 0.2);
-  hector::aperture::RectElliptic aper(0.35, 0.25, 0.4, 0.2, hector::TwoVector(0.0, 0.0));
-  auto limits = aper.limits();
+  const auto aper_rect = hector::AperturesFactory::get().build("rectangular", {0.35, 0.25}, hector::TwoVector{}),
+             aper_el = hector::AperturesFactory::get().build("elliptic", {0.4, 0.2}, hector::TwoVector{}),
+             aper = hector::AperturesFactory::get().build("rect-elliptic", {0.35, 0.25, 0.4, 0.2}, hector::TwoVector{});
+  const auto limits = aper->limits();
 
   H_INFO << "Aperture has limits: " << limits.x() << " / " << limits.y() << ".";
 
@@ -43,11 +41,11 @@ int main() {
     for (unsigned short j = 0; j < num_steps; j++) {
       const float y = y_min + (y_max - y_min) * j / (num_steps - 1);
       const hector::TwoVector pos(x, y);
-      if (aper_rect.contains(pos))
+      if (aper_rect->contains(pos))
         g_rect.SetPoint(g_rect.GetN(), x, y);
-      if (aper_el.contains(pos))
+      if (aper_el->contains(pos))
         g_elliptic.SetPoint(g_elliptic.GetN(), x, y);
-      if (aper.contains(pos))
+      if (aper->contains(pos))
         g_inside.SetPoint(g_inside.GetN(), x, y);
       /*else {
         g_outside.SetPoint( g_outside.GetN(), x, y );
