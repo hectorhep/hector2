@@ -9,6 +9,8 @@ on:
 env:
   # Customize the CMake build type here (Release, Debug, RelWithDebInfo, etc.)
   BUILD_TYPE: Release
+  # Pythia8 version (as in the name of its tarball)
+  PYTHIA8_VERSION: "8318"
 
 jobs:
   build:
@@ -33,12 +35,31 @@ jobs:
         sudo apt-get install -y python3-dev pybind11-dev
         python3 -m pip install numpy || python3 -m pip install --break-system-packages numpy
 
-    - name: Setup Pythia8
-      # the Pythia8 add-on is built (and tested) whenever Pythia8 is found; its XML data are located for the tests
+    - name: Cache Pythia8
+      # no Pythia8 package is available on the runner image: it is built from source once, then restored from the cache
+      id: pythia8-cache
+      uses: actions/cache@v4
+      with:
+        path: ~/pythia8
+        key: pythia8-${{env.PYTHIA8_VERSION}}-${{runner.os}}
+
+    - name: Build Pythia8
+      if: steps.pythia8-cache.outputs.cache-hit != 'true'
       run: |
-        sudo apt-get install -y libpythia8-dev
-        xml=$(find /usr -name Index.xml -path "*xmldoc*" 2>/dev/null | head -n 1)
-        echo "PYTHIA8DATA=$(dirname "$xml")" >> "$GITHUB_ENV"
+        cd "${{runner.temp}}"
+        curl -fsSL "https://pythia.org/releases/pythia83/pythia${{env.PYTHIA8_VERSION}}.tgz" -o pythia8.tgz
+        tar xzf pythia8.tgz
+        cd pythia${{env.PYTHIA8_VERSION}}
+        ./configure --prefix="$HOME/pythia8"
+        make -j"$(nproc)"
+        make install
+
+    - name: Setup Pythia8
+      # the Pythia8 add-on is built (and tested) whenever Pythia8 is found
+      run: |
+        echo "PYTHIA8_DIR=$HOME/pythia8" >> "$GITHUB_ENV"
+        echo "PYTHIA8DATA=$HOME/pythia8/share/Pythia8/xmldoc" >> "$GITHUB_ENV"
+        echo "LD_LIBRARY_PATH=$HOME/pythia8/lib:$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
 
     - name: Configure CMake
       # Configure CMake in a 'build' subdirectory. `CMAKE_BUILD_TYPE` is only required if you are using a single-configuration generator such as make.
