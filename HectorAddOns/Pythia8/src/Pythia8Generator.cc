@@ -20,7 +20,7 @@
 #include <Hector/Reference.h>
 #include <Pythia8/Event.h>
 
-#include "HectorAddOns/Pythia8/Pythia8Generator.h"
+#include "HectorPythia8/Pythia8Generator.h"
 
 using namespace hector;
 

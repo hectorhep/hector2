@@ -7,9 +7,9 @@ if(NOT PYTHIA8)
   return()
 endif()
 
-hector_build(HectorPythia8 SOURCES *.cc
+hector_build(HectorPythia8 SOURCES src/*.cc
     EXT_LIBS ${PYTHIA8} dl
-    EXT_HEADERS ${PYTHIA8_INCLUDE}
+    EXT_HEADERS ${PYTHIA8_INCLUDE} ${CMAKE_CURRENT_SOURCE_DIR}
     TESTS test/*.cc
     UTILS utils/event_parser.cc
     OPTIONS "-Wno-misleading-indentation"

@@ -16,8 +16,8 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef HectorAddOns_Pythia8_Pythia8Generator_h
-#define HectorAddOns_Pythia8_Pythia8Generator_h
+#ifndef HectorPythia8_Pythia8Generator_h
+#define HectorPythia8_Pythia8Generator_h
 
 #include <Hector/Particle.h>
 #include <Hector/Reference.h>
@@ -39,10 +39,10 @@ namespace hector {
     /// Create and configure a `Pythia8` instance
     /// \param[in] ref Reference particle (its energy sets the centre-of-mass energy)
     /// \param[in] commands List of Pythia8 configuration commands
-    Pythia8Generator(const Reference& ref, const std::vector<std::string>& commands);
+    explicit Pythia8Generator(const Reference& ref, const std::vector<std::string>& commands);
     /// Create and configure a `Pythia8` instance
     /// \param[in] xml_input Input configuration file
-    Pythia8Generator(const std::string& xml_input);
+    explicit Pythia8Generator(const std::string& xml_input);
     ~Pythia8Generator();
 
     double crossSection() const { return pythia_->info.sigmaGen() * 1.e9; /* in pb */ }

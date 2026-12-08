@@ -16,9 +16,10 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "Hector/Exception.h"
-#include "Hector/Utils/ArgsParser.h"
-#include "HectorAddOns/Pythia8/LHEHandler.h"
+#include <Hector/Exception.h>
+#include <Hector/Utils/ArgsParser.h>
+
+#include "HectorPythia8/LHEHandler.h"
 
 using namespace std;
 

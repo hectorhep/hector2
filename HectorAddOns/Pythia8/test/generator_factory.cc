@@ -22,7 +22,7 @@
 
 #include <iostream>
 
-#include "HectorAddOns/Pythia8/Pythia8Generator.h"
+#include "HectorPythia8/Pythia8Generator.h"
 
 using namespace hector;
 
