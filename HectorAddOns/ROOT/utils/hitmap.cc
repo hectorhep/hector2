@@ -91,22 +91,16 @@ int main(int argc, char* argv[]) {
     if ((int)(i * (double)num_particles / num_particles) % 1000 == 0)
       H_INFO << ">>> Generating particle " << i << " / " << num_particles;
 
-    // propagation through the beamline
     hector::Particle p = gun.shoot();
-    try {
+    try {  // propagation through the beamline
       prop.propagate(p, s_pos);
-      //p.dump();
-      //if ( prop.stopped( p, s_pos ) ) { /*cout << "prout" << endl;*/ num_stopped++; continue; }
       const hector::TwoVector pos(p.stateVectorAt(s_pos).position() - offset);
-      H_INFO << s_pos << " -> " << pos;
       hitmap.Fill(pos.x() * 1.e3, pos.y() * 1.e3);
     } catch (hector::ParticleStoppedException& pse) {
-      //pse.dump();
       stopped_at[pse.stoppingElement()]++;
       num_stopped++;
     }
-    // propagate at every position step
-    for (auto& hm : m_hitmaps) {
+    for (auto& hm : m_hitmaps) {  // propagate at every position step
       try {
         p.clear();
         prop.propagate(p, hm.first);

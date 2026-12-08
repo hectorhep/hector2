@@ -51,43 +51,39 @@ int main(int argc, char* argv[]) {
   double xi;
   double scale_x, scale_y;
   unsigned int num_particles;
-  bool show_paths = false, dipoles_enable, draw_monitors = false, dump_beamlines;
+  bool show_paths = false, dipoles_enable, kickers_enable, draw_monitors = false, dump_beamlines;
 
   hector::ArgsParser(
       argc,
       argv,
-      {
-          {"twiss-files", "beamline(s) Twiss file(s)", &twiss_filenames, 'i'},
-      },
-      {
-          {"ip-name", "name of the interaction point", "IP5", &ip_name, 'c'},
-          {"max-s", "maximal s-coordinate (m)", 250., &max_s},
-          {"num-parts", "number of particles to generate", 2000, &num_particles, 'n'},
-          {"xi", "particles momentum loss", 0.1, &xi},
-          {"offset", "beam position at bunch crossing (m)", vector<double>(2, 0.), &offset, 'o'},
-          {"alpha-x", "crossing angle in the x direction (rad)", vector<double>(2, 180.e-6), &crossing_angles_x, 'x'},
-          {"alpha-y", "crossing angle in the y direction (rad)", vector<double>(2, 0.), &crossing_angles_y, 'y'},
-          {"scale-x", "horizontal coordinate scaling (m)", 0.1, &scale_x},
-          {"scale-y", "vertical coordinate scaling (m)", 0.05, &scale_y},
-          {"beam-divergence", "beam angular divergence (rad)", 30.23e-6, &beam_angular_divergence_ip, 'r'},
-          {"beam-width", "beam transverse width (m)", 16.63e-6, &beam_lateral_width_ip, 'w'},
-          {"show-paths", "show individual particle paths", false, &show_paths},
-          {"simulate-dipoles", "Simulate the dipole effects?", true, &dipoles_enable},
-          {"meas-files", "list of measurements files", vector<string>{}, &meas_filenames, 'm'},
-          {"draw-monitors", "show monitors output", false, &draw_monitors},
-          {"colours", "beam colours", vector<int>{kBlue + 1, kRed + 1}, &colours},
-          {"dump-beamlines", "dump beamlines in terminal", false, &dump_beamlines, 'd'},
-      });
+      {{"twiss-files", "beamline(s) Twiss file(s)", &twiss_filenames, 'i'}},
+      {{"ip-name", "name of the interaction point", "IP5", &ip_name, 'c'},
+       {"max-s", "maximal s-coordinate (m)", 250., &max_s},
+       {"num-parts", "number of particles to generate", 2000, &num_particles, 'n'},
+       {"xi", "particles momentum loss", 0.1, &xi},
+       {"offset", "beam position at bunch crossing (m)", vector<double>(2, 0.), &offset, 'o'},
+       {"alpha-x", "crossing angle in the x direction (rad)", vector<double>(2, 180.e-6), &crossing_angles_x, 'x'},
+       {"alpha-y", "crossing angle in the y direction (rad)", vector<double>(2, 0.), &crossing_angles_y, 'y'},
+       {"scale-x", "horizontal coordinate scaling (m)", 0.1, &scale_x},
+       {"scale-y", "vertical coordinate scaling (m)", 0.05, &scale_y},
+       {"beam-divergence", "beam angular divergence (rad)", 30.23e-6, &beam_angular_divergence_ip, 'r'},
+       {"beam-width", "beam transverse width (m)", 16.63e-6, &beam_lateral_width_ip, 'w'},
+       {"show-paths", "show individual particle paths", false, &show_paths},
+       {"simulate-dipoles", "Simulate the dipole effects?", true, &dipoles_enable},
+       {"simulate-kickers", "Simulate the kickers effects?", false, &kickers_enable},
+       {"meas-files", "list of measurements files", vector<string>{}, &meas_filenames, 'm'},
+       {"draw-monitors", "show monitors output", false, &draw_monitors},
+       {"colours", "beam colours", vector<int>{kBlue + 1, kRed + 1}, &colours},
+       {"dump-beamlines", "dump beamlines in terminal", false, &dump_beamlines, 'd'}});
 
   if (offset.size() < 1)
-    throw logic_error("Beam position at bunch crossing is invalid!");
+    throw H_ERROR << "Beam position at bunch crossing is invalid.";
   else if (offset.size() < 2)
     offset.emplace_back(offset.at(0));
 
-  //for ( const auto& x : crossing_angles_x ) cout << x << endl;
   //--- general propagation parameters
   hector::LatticeContext ctx;
-  //ctx.model.kickers = false;  //FIXME
+  ctx.model.kickers = kickers_enable;
   ctx.model.dipoles = dipoles_enable;
 
   //--- define the propagator objects
@@ -220,7 +216,6 @@ int main(int argc, char* argv[]) {
     unsigned short ifn = 0;
     for (const auto& fn : meas_filenames) {
       ifstream mf(fn);
-      cout << fn << endl;
       while (!mf.eof()) {
         vector<string> fields;
         string str;
@@ -404,7 +399,6 @@ TGraphErrors mean_trajectory(const TMultiGraph& amg) {
     v.second = sqrt(v.second);
   assert(err_val.size() == mean_val.size());
 
-  //for ( const auto& v : num_vals ) cout << v.first << "|" << v.second << "|" << mean_val[v.first] << endl;
   TGraphErrors out;
   unsigned short i = 0, j = 0;
   for (const auto& v : mean_val)
