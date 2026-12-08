@@ -27,7 +27,8 @@
 #include <THStack.h>
 #include <TStyle.h>
 
-#include "HectorPythia8/Pythia8Generator.h"
+#include <iostream>
+
 #include "HectorROOT/Canvas.h"
 
 using namespace std;
@@ -107,7 +108,7 @@ int main(int argc, char* argv[]) {
       // disable the hadronisation
       //"HadronLevel:all = off",
   }};
-  hector::Pythia8Generator gen(ref, config);
+  const auto gen = hector::GeneratorsFactory::get().build("pythia8", ref, config);
 
   hector::beam::GaussianParticleGun gun(ref);
   gun.smearX(0., vertex_size);
@@ -117,8 +118,8 @@ int main(int argc, char* argv[]) {
 
   for (unsigned short i = 0; i < num_events; ++i) {
     const double ev_weight = 1. / num_events;
-    //auto part = gen.diffractiveProton();
-    auto parts = gen.generate(true);
+    //auto part = gen->iffractiveProton();
+    auto parts = gen->generate(true);
     short num_protons = 0;
     for (auto& part : parts) {
       if (part.pdgId() != 2212)
@@ -162,7 +163,7 @@ int main(int argc, char* argv[]) {
     h_num_protons.Fill(num_protons - 0.5);
   }
 
-  H_INFO << "cross section: " << Form("%.2e +/- %.2e pb", gen.crossSection(), gen.crossSectionError()) << ".";
+  H_INFO << "cross section: " << Form("%.2e +/- %.2e pb", gen->crossSection(), gen->crossSectionError()) << ".";
 
   gStyle->SetOptStat(111111);
   {

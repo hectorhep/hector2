@@ -31,15 +31,19 @@ namespace hector {
   class ParticleGenerator {
   public:
     virtual ~ParticleGenerator() = default;
-    /// Generate one event: a collection of particles
-    virtual Particles generate() = 0;
+    virtual Particles generate(bool = false) = 0;  ///< Generate one event: a collection of particles
+    virtual double crossSection() const { return 0.; }
+    virtual double crossSectionError() const { return 0.; }
+    virtual Particle diffractiveProton() { return {}; }
   };
 
   /// Factory of particle generators, built from the reference particle of the beam and a list of
   /// generator-specific settings (e.g. Pythia8 commands; ignored by the gun)
   /// Registered modules: "gun" (see beam::GunGenerator), and "pythia8" if the Pythia8 add-on is loaded
   typedef ModulesFactory<ParticleGenerator, const Reference&, const std::vector<std::string>&> GeneratorsFactory;
-  extern template class ModulesFactory<ParticleGenerator, const Reference&, const std::vector<std::string>&>;  // instantiated once, in the library
+  extern template class ModulesFactory<ParticleGenerator,
+                                       const Reference&,
+                                       const std::vector<std::string>&>;  // instantiated once, in the library
 }  // namespace hector
 
 /// Register a particle generator

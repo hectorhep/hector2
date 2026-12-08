@@ -17,11 +17,10 @@
  */
 
 #include <Hector/Exception.h>
+#include <Hector/Utils/ParticleGenerator.h>
 #include <Hector/Utils/Test.h>
 
 #include <iostream>
-
-#include "HectorPythia8/Pythia8Generator.h"
 
 using namespace hector;
 
@@ -42,13 +41,15 @@ int main() {
 
   const Reference ref{6500., 0.938272046, 1};
 
-  Pythia8Generator gen1(ref, commands(42)), gen2(ref, commands(42)), gen3(ref, commands(43));
-  H_TEST(gen1.crossSection() >= 0., "cross section accessible after initialisation");
+  const auto gen1 = GeneratorsFactory::get().build("pythia8", ref, commands(42)),
+             gen2 = GeneratorsFactory::get().build("pythia8", ref, commands(42)),
+             gen3 = GeneratorsFactory::get().build("pythia8", ref, commands(43));
+  H_TEST(gen1->crossSection() >= 0., "cross section accessible after initialisation");
 
   //--- same seed, same events
   bool same = true, different = false;
   for (size_t i = 0; i < 3; ++i) {
-    const auto evt1 = gen1.generate(true), evt2 = gen2.generate(true), evt3 = gen3.generate(true);
+    const auto evt1 = gen1->generate(true), evt2 = gen2->generate(true), evt3 = gen3->generate(true);
     same &= evt1.size() == evt2.size();
     for (size_t j = 0; same && j < evt1.size(); ++j)
       same &= evt1.at(j).pdgId() == evt2.at(j).pdgId();
@@ -58,16 +59,16 @@ int main() {
   H_TEST(same, "same seed: identical events");
 
   //--- stable particles are a subset of the full record
-  const auto all = gen1.generate(false);
-  const auto stable = gen1.generate(true);
+  const auto all = gen1->generate(false);
+  const auto stable = gen1->generate(true);
   H_TEST(!all.empty() && !stable.empty(), "full and stable records not empty");
 
-  Pythia8Generator gen4(ref, commands(7));
-  const auto full_event = gen4.generate();
+  const auto gen4 = GeneratorsFactory::get().build("pythia8", ref, commands(7));
+  const auto full_event = gen4->generate();
   H_TEST(!full_event.empty(), "default generate() returns the full record");
 
   //--- diffractive proton
-  const auto proton = gen1.diffractiveProton();
+  const auto proton = gen1->diffractiveProton();
   H_TEST_EQUAL(proton.pdgId(), 9902210, "diffractive proton identifier");
   H_TEST(proton.firstStateVector().momentum()[3] > 0., "diffractive proton energy");
   H_TEST(proton.firstStateVector().momentum()[3] <= ref.energy * 1.001,
@@ -75,8 +76,9 @@ int main() {
 
   H_TEST_EXCEPT(
       [&] {
-        Pythia8Generator nodiff(ref, {"Print:quiet = on", "SoftQCD:nonDiffractive = on"});
-        nodiff.diffractiveProton();
+        const auto nodiff =
+            GeneratorsFactory::get().build("pythia8", ref, {"Print:quiet = on", "SoftQCD:nonDiffractive = on"});
+        nodiff->diffractiveProton();
       },
       "no diffractive proton in a non-diffractive event");
 

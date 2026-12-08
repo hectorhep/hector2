@@ -22,8 +22,6 @@
 
 #include <iostream>
 
-#include "HectorPythia8/Pythia8Generator.h"
-
 using namespace hector;
 
 /// \test The Pythia8 generator is registered in the generators factory when its add-on is built

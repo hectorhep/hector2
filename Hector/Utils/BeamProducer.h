@@ -237,7 +237,7 @@ namespace hector::beam {
     /// \param[in] ref Reference particle
     /// \param[in] seed Seed of the random number generator
     explicit GunGenerator(const Reference& ref, std::uint64_t seed = 1) : gun_(ref, seed) {}
-    Particles generate() override { return Particles{gun_.shoot()}; }
+    Particles generate(bool) override { return Particles{gun_.shoot()}; }
     Gun& gun() { return gun_; }
 
   private:
